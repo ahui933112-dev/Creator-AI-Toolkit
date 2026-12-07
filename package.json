@@ -1,0 +1,27 @@
+{
+  "name": "creator-ai-toolkit",
+  "version": "1.0.0",
+  "description": "Hook for video ai animation - Title & Hook Studio. AI story idea generator SaaS (ideas only, no video generation).",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "dev": "node --watch backend/src/server.js",
+    "test": "node --test",
+    "build:frontend": "node scripts/build-frontend.js",
+    "make-admin": "node backend/scripts/make-admin.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "compression": "^1.7.4",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^7.1.0",
+    "zod": "^3.23.8"
+  }
+}

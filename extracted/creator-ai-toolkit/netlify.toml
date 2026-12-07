@@ -1,0 +1,30 @@
+# Netlify: static frontend only (the API runs on Render).
+# Build env vars required in Netlify: SUPABASE_URL, SUPABASE_ANON_KEY, API_BASE_URL
+[build]
+  command = "node scripts/build-frontend.js"
+  publish = "frontend"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Single-page app: every path falls back to index.html (e.g. /reset-password, /library).
+# Real files (assets, env.js) are served first because force = false.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Baseline security headers. The Content-Security-Policy is generated into frontend/_headers
+# by scripts/build-frontend.js because it depends on your API and Supabase origins.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
