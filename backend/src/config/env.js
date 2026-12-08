@@ -21,7 +21,7 @@ const schema = z.object({
   SUPABASE_ANON_KEY: z.string().default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(10, 'SUPABASE_SERVICE_ROLE_KEY is required'),
 
-  AI_PROVIDER: z.enum(['openai', 'openai_compatible', 'anthropic']).default('openai'),
+  AI_PROVIDER: z.enum(['openai', 'openai_compatible', 'anthropic', 'gemini']).default('openai'),
   AI_API_KEY: z.string().default(''),
   AI_BASE_URL: z.string().default(''),
   AI_MODEL: z.string().default(''),
@@ -38,8 +38,9 @@ const DEFAULT_BASE = {
   openai: 'https://api.openai.com/v1',
   openai_compatible: '',
   anthropic: 'https://api.anthropic.com',
+  gemini: 'https://generativelanguage.googleapis.com/v1beta',
 };
-const DEFAULT_MODEL = { openai: 'gpt-4o-mini', openai_compatible: '', anthropic: 'claude-3-5-haiku-latest' };
+const DEFAULT_MODEL = { openai: 'gpt-4o-mini', openai_compatible: '', anthropic: 'claude-3-5-haiku-latest', gemini: 'gemini-2.5-flash' };
 
 export function loadEnv(source = process.env) {
   const parsed = schema.safeParse(source);
