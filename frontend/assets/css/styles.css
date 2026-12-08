@@ -256,3 +256,11 @@ code { background: var(--bg-2); border: 1px solid var(--border); border-radius: 
 .auth-note { max-width: 440px; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* ---- language switcher + Lao/Thai font fallbacks ---- */
+.lang-select { background: var(--surface-2, #111826); color: var(--text); border: 1px solid var(--border, #243044); border-radius: 10px; padding: 6px 10px; font: inherit; font-size: .85rem; cursor: pointer; }
+.lang-switch { display: inline-flex; align-items: center; }
+html[lang="lo"] body, html[lang="th"] body { font-family: var(--font), 'Noto Sans Lao', 'Noto Sans Lao Looped', 'Phetsarath OT', 'Leelawadee UI', 'Noto Sans Thai', 'Sarabun', Tahoma, sans-serif; line-height: 1.7; }
+.wa-btn { display: inline-flex; align-items: center; gap: 8px; background: #25d366; color: #052e16; font-weight: 700; border-radius: 12px; padding: 10px 16px; text-decoration: none; }
+.wa-btn:hover { filter: brightness(1.08); }
+.menu-lang, .more-lang { padding: 8px 12px; }
