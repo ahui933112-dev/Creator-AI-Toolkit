@@ -1,11 +1,17 @@
 import { api } from './api.js';
 import { state, setState } from './store.js';
+import { t } from './i18n/index.js';
+
+// API-provided labels/descriptions are English; translate them once at load time.
+const trLabels = (list) => (Array.isArray(list) ? list.map((o) => ({ ...o, label: o.label == null ? o.label : t(o.label), description: o.description ? t(o.description) : o.description })) : list);
+const trMeta = (m) => (m ? Object.fromEntries(Object.entries(m).map(([k, v]) => [k, trLabels(v)])) : m);
+const trPresets = (list) => (list || []).map((p) => ({ ...p, name: t(p.name), description: p.description ? t(p.description) : p.description }));
 
 export async function loadBoot() {
   const [me, meta, genres, presets] = await Promise.all([
     api.get('/me'), api.get('/meta'), api.get('/genres'), api.get('/story-presets'),
   ]);
-  setState({ me: me.data, meta: meta.data, genres: genres.data || [], presets: presets.data || [] });
+  setState({ me: me.data, meta: trMeta(meta.data), genres: genres.data || [], presets: trPresets(presets.data) });
 }
 
 export async function refreshMe() {

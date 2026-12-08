@@ -1,4 +1,5 @@
 import { config } from './config.js';
+import { t } from './i18n/index.js';
 
 // Thin wrapper around supabase-js (loaded lazily from the CDN so a missing config never breaks the page).
 let client = null;
@@ -32,7 +33,7 @@ export function onAuthChange(fn) {
 }
 
 function unwrap({ data, error }) {
-  if (error) throw new Error(error.message || 'Authentication error');
+  if (error) throw new Error(error.message || t('Authentication error'));
   return data;
 }
 

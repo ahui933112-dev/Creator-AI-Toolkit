@@ -1,5 +1,6 @@
 import { config } from './config.js';
 import { getToken } from './auth.js';
+import { t } from './i18n/index.js';
 
 export class ApiError extends Error {
   constructor(code, message, status = 0, details = null) {
@@ -42,8 +43,8 @@ async function request(method, path, { query, body, headers = {}, timeoutMs = 30
       signal: ctrl.signal,
     });
   } catch (e) {
-    if (e.name === 'AbortError') throw new ApiError('TIMEOUT', 'The request took too long. Please try again.', 0);
-    throw new ApiError('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.', 0);
+    if (e.name === 'AbortError') throw new ApiError('TIMEOUT', t('The request took too long. Please try again.'), 0);
+    throw new ApiError('NETWORK_ERROR', t('Cannot reach the server. Check your connection and try again.'), 0);
   } finally {
     clearTimeout(timer);
   }
@@ -56,7 +57,7 @@ async function request(method, path, { query, body, headers = {}, timeoutMs = 30
     if (res.status === 401 && token) onUnauthorized();
     throw new ApiError(
       err?.code || (res.status === 401 ? 'UNAUTHENTICATED' : 'HTTP_ERROR'),
-      err?.message || `Request failed (${res.status})`,
+      err?.message || t('Request failed ({status})', { status: res.status }),
       res.status,
       err?.details ?? null,
     );

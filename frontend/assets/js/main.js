@@ -8,6 +8,8 @@ import { loadBoot } from './meta.js';
 import { createShell } from './components/shell.js';
 import { emptyState, errorState, skeletonCards } from './ui.js';
 import { describeError } from './components/errors.js';
+import { t } from './i18n/index.js';
+import { langSwitch } from './components/langSwitch.js';
 
 const app = document.getElementById('app');
 
@@ -37,15 +39,16 @@ let cleanup = null;
 function setupScreen() {
   mount(app, h('div', { class: 'auth-wrap' }, h('div', { class: 'card card-pad auth-card' },
     h('img', { src: '/assets/images/logo.svg', alt: '', width: '56', height: '56' }),
-    h('h1', null, 'Setup needed'),
-    h('p', { class: 'muted' }, 'This site is not connected to Supabase yet. Set SUPABASE_URL and SUPABASE_ANON_KEY (see docs/INSTALLATION.md), then reload.'))));
+    h('h1', null, t('Setup needed')),
+    h('p', { class: 'muted' }, t('This site is not connected to Supabase yet. Set SUPABASE_URL and SUPABASE_ANON_KEY (see docs/INSTALLATION.md), then reload.')),
+    langSwitch())));
 }
 
 function fullError(err) {
   const d = describeError(err);
   mount(app, h('div', { class: 'auth-wrap' }, h('div', { class: 'card card-pad auth-card' },
     errorState({ message: d.message }, { title: d.title, onRetry: () => { resetState(); render(); } }),
-    h('button', { class: 'btn btn-ghost', type: 'button', onClick: () => signOut() }, icon('logout', 16), 'Sign out'))));
+    h('button', { class: 'btn btn-ghost', type: 'button', onClick: () => signOut() }, icon('logout', 16), t('Sign out')))));
 }
 
 const GUEST_PATHS = ['/login', '/register', '/forgot-password'];
@@ -70,7 +73,7 @@ configureRouter({
   },
   async mount(route, ctx, result) {
     if (cleanup) { try { cleanup(); } catch { /* ignore */ } cleanup = null; }
-    document.title = `${route.title} · ${APP_NAME}`;
+    document.title = `${t(route.title)} · ${APP_NAME}`;
     if (result?.bootError) { shell = null; fullError(result.bootError); return; }
 
     const inApp = Boolean(getSession()) && !route.layout;
@@ -84,9 +87,9 @@ configureRouter({
       root = app;
     }
 
-    if (result?.forbidden) { mount(root, emptyState({ icon: 'shield', title: 'Admins only', text: 'You do not have access to this area.' })); return; }
+    if (result?.forbidden) { mount(root, emptyState({ icon: 'shield', title: t('Admins only'), text: t('You do not have access to this area.') })); return; }
     if (route === notFound || !route.load) {
-      mount(root, emptyState({ icon: 'search', title: 'Page not found', text: 'The page you are looking for does not exist.', action: h('a', { class: 'btn btn-primary', href: '/' }, 'Go home') }));
+      mount(root, emptyState({ icon: 'search', title: t('Page not found'), text: t('The page you are looking for does not exist.'), action: h('a', { class: 'btn btn-primary', href: '/' }, t('Go home')) }));
       return;
     }
 
@@ -102,7 +105,7 @@ configureRouter({
     } catch (e) {
       if (!ctx.isActive()) return;
       console.error(e);
-      mount(root, errorState(e, { title: 'Could not load this page', onRetry: () => render() }));
+      mount(root, errorState(e, { title: t('Could not load this page'), onRetry: () => render() }));
     }
   },
 });
@@ -114,7 +117,7 @@ async function boot() {
   } catch (e) {
     console.error(e);
     mount(app, h('div', { class: 'auth-wrap' }, h('div', { class: 'card card-pad auth-card' },
-      errorState({ message: 'Could not load the sign-in library. Check your connection and reload.' }, { title: 'Cannot start', onRetry: () => location.reload() }))));
+      errorState({ message: t('Could not load the sign-in library. Check your connection and reload.') }, { title: t('Cannot start'), onRetry: () => location.reload() }))));
     return;
   }
 

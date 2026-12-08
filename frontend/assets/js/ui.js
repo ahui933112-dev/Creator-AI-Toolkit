@@ -1,4 +1,5 @@
 import { h, icon, mount } from './dom.js';
+import { t } from './i18n/index.js';
 
 // ---------- toasts ----------
 export function toast(message, type = 'info', { timeout = 4500 } = {}) {
@@ -8,7 +9,7 @@ export function toast(message, type = 'info', { timeout = 4500 } = {}) {
   const el = h('div', { class: `toast toast-${type}`, role: type === 'error' ? 'alert' : 'status' },
     icon(names[type] || 'info', 18),
     h('span', { class: 'toast-msg' }, message),
-    h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Dismiss', onClick: () => remove() }, icon('x', 14)));
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Dismiss'), onClick: () => remove() }, icon('x', 14)));
   const remove = () => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 200); };
   host.append(el);
   if (timeout) setTimeout(remove, timeout);
@@ -22,9 +23,9 @@ let openCount = 0;
 export function openModal({ title, content, footer, size = 'md', sheet = false, onClose, label } = {}) {
   const overlays = document.getElementById('overlays');
   const previous = document.activeElement;
-  const closeBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onClick: () => close() }, icon('x', 18));
+  const closeBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Close'), onClick: () => close() }, icon('x', 18));
   const body = h('div', { class: 'modal-body' }, content);
-  const dlg = h('div', { class: `modal modal-${size}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title || 'Dialog', tabindex: '-1' },
+  const dlg = h('div', { class: `modal modal-${size}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title || t('Dialog'), tabindex: '-1' },
     h('div', { class: 'modal-head' }, h('h2', { class: 'modal-title' }, title || ''), closeBtn),
     body,
     footer ? h('div', { class: 'modal-foot' }, footer) : null);
@@ -61,12 +62,12 @@ export function openModal({ title, content, footer, size = 'md', sheet = false, 
   return { close, el: dlg, body };
 }
 
-export function confirmDialog({ title = 'Are you sure?', message = '', confirmText = 'Confirm', danger = false } = {}) {
+export function confirmDialog({ title = t('Are you sure?'), message = '', confirmText = t('Confirm'), danger = false } = {}) {
   return new Promise((resolve) => {
     let decided = false;
     const done = (v) => { decided = true; m.close(); resolve(v); };
     const ok = h('button', { class: ['btn', danger ? 'btn-danger' : 'btn-primary'], type: 'button', autofocus: true, onClick: () => done(true) }, confirmText);
-    const no = h('button', { class: 'btn btn-ghost', type: 'button', onClick: () => done(false) }, 'Cancel');
+    const no = h('button', { class: 'btn btn-ghost', type: 'button', onClick: () => done(false) }, t('Cancel'));
     const m = openModal({ title, size: 'sm', content: h('p', { class: 'muted' }, message), footer: [no, ok], onClose: () => { if (!decided) resolve(false); } });
   });
 }
@@ -88,45 +89,45 @@ export async function withBusy(btn, fn) {
 export const skeletonLines = (n = 3) => h('div', { class: 'skel-lines', 'aria-hidden': 'true' },
   Array.from({ length: n }, (_, i) => h('div', { class: ['skeleton', 'skel-line', i === n - 1 && 'is-short'] })));
 
-export const skeletonCards = (n = 3) => h('div', { class: 'card-list', role: 'status', 'aria-label': 'Loading' },
+export const skeletonCards = (n = 3) => h('div', { class: 'card-list', role: 'status', 'aria-label': t('Loading') },
   Array.from({ length: n }, () => h('div', { class: 'card card-pad' }, h('div', { class: 'skeleton skel-title' }), skeletonLines(4))));
 
-export const skeletonStats = (n = 6) => h('div', { class: 'stat-grid', role: 'status', 'aria-label': 'Loading' },
+export const skeletonStats = (n = 6) => h('div', { class: 'stat-grid', role: 'status', 'aria-label': t('Loading') },
   Array.from({ length: n }, () => h('div', { class: 'card stat' }, h('div', { class: 'skeleton skel-line is-short' }), h('div', { class: 'skeleton skel-big' }))));
 
-export const skeletonRows = (n = 5) => h('div', { class: 'card card-pad', role: 'status', 'aria-label': 'Loading' },
+export const skeletonRows = (n = 5) => h('div', { class: 'card card-pad', role: 'status', 'aria-label': t('Loading') },
   Array.from({ length: n }, () => h('div', { class: 'skeleton skel-row' })));
 
 // ---------- empty / error ----------
 export function emptyState({ icon: ic = 'sparkle', title, text, action } = {}) {
   return h('div', { class: 'empty' },
     h('div', { class: 'empty-icon' }, icon(ic, 26)),
-    h('h3', null, title || 'Nothing here yet'),
+    h('h3', null, title || t('Nothing here yet')),
     text ? h('p', { class: 'muted' }, text) : null,
     action || null);
 }
 
-export function errorState(err, { onRetry, title = 'Something went wrong' } = {}) {
+export function errorState(err, { onRetry, title = t('Something went wrong') } = {}) {
   return h('div', { class: 'error-state', role: 'alert' },
     h('div', { class: 'empty-icon is-danger' }, icon('alert', 26)),
     h('h3', null, title),
-    h('p', { class: 'muted' }, err?.message || String(err || 'Unknown error')),
-    onRetry ? h('button', { class: 'btn', type: 'button', onClick: onRetry }, icon('refresh', 16), 'Try again') : null);
+    h('p', { class: 'muted' }, t(err?.message || (err ? String(err) : 'Unknown error'))),
+    onRetry ? h('button', { class: 'btn', type: 'button', onClick: onRetry }, icon('refresh', 16), t('Try again')) : null);
 }
 
 // ---------- small bits ----------
 export const badge = (text, tone = 'gray') => h('span', { class: `badge badge-${tone}` }, text);
 
 export function lockBadge(plan) {
-  return h('span', { class: 'lock-badge', title: `Available on the ${plan} plan` }, icon('lock', 11), plan);
+  return h('span', { class: 'lock-badge', title: t('Available on the {plan} plan', { plan }) }, icon('lock', 11), plan);
 }
 
 export function tabs(items, active, onChange) {
   const wrap = h('div', { class: 'tabs', role: 'tablist' });
-  const render = (cur) => mount(wrap, items.map((t) => h('button', {
-    class: ['tab', t.value === cur && 'is-active'], type: 'button', role: 'tab', 'aria-selected': String(t.value === cur),
-    onClick: () => { render(t.value); onChange(t.value); },
-  }, t.label)));
+  const render = (cur) => mount(wrap, items.map((tb) => h('button', {
+    class: ['tab', tb.value === cur && 'is-active'], type: 'button', role: 'tab', 'aria-selected': String(tb.value === cur),
+    onClick: () => { render(tb.value); onChange(tb.value); },
+  }, tb.label)));
   render(active);
   return wrap;
 }
@@ -134,12 +135,12 @@ export function tabs(items, active, onChange) {
 export function pager({ page, limit, total, onPage }) {
   const pages = Math.max(1, Math.ceil((total || 0) / limit));
   return h('div', { class: 'pager' },
-    h('button', { class: 'btn btn-sm', type: 'button', disabled: page <= 1, onClick: () => onPage(page - 1) }, 'Previous'),
-    h('span', { class: 'muted' }, `Page ${page} of ${pages} · ${total ?? 0} total`),
-    h('button', { class: 'btn btn-sm', type: 'button', disabled: page >= pages, onClick: () => onPage(page + 1) }, 'Next'));
+    h('button', { class: 'btn btn-sm', type: 'button', disabled: page <= 1, onClick: () => onPage(page - 1) }, t('Previous')),
+    h('span', { class: 'muted' }, t('Page {page} of {pages} · {total} total', { page, pages, total: total ?? 0 })),
+    h('button', { class: 'btn btn-sm', type: 'button', disabled: page >= pages, onClick: () => onPage(page + 1) }, t('Next')));
 }
 
-export function dataTable({ columns, rows, empty = 'No records.' }) {
+export function dataTable({ columns, rows, empty = t('No records.') }) {
   if (!rows.length) return emptyState({ icon: 'folder', title: empty });
   return h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
     h('thead', null, h('tr', null, columns.map((c) => h('th', { class: c.class }, c.label)))),
@@ -153,6 +154,6 @@ export function pageHead(title, subtitle, actions) {
 }
 
 export function debounce(fn, ms = 300) {
-  let t;
-  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+  let timer;
+  return (...a) => { clearTimeout(timer); timer = setTimeout(() => fn(...a), ms); };
 }
