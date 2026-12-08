@@ -22,7 +22,7 @@ export function createErrorHandler(logger) {
 
     if (appErr.status >= 500) {
       logger.error('request_failed', {
-        code: appErr.code, method: req.method, path: req.path, userId: req.user?.id,
+        code: appErr.code, method: req.method, path: req.path, userId: req.user?.id, upstream_status: err?.upstreamStatus,
         cause: appErr.cause?.message ?? err?.message, stack: process.env.NODE_ENV === 'production' ? undefined : err?.stack,
       });
     }
