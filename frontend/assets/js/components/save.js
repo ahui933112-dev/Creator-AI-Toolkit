@@ -1,17 +1,18 @@
 import { api } from '../api.js';
 import { genreIdByName } from '../meta.js';
 import { clip } from '../format.js';
+import { t } from '../i18n/index.js';
 
 // Remembers which generated item is already a library project, so Save / Favorite never create duplicates.
 const saved = new WeakMap();
 
 export function projectTitle(type, item) {
   switch (type) {
-    case 'title': return clip(item.title || 'Untitled', 280);
-    case 'hook': return clip(item.hook_text || 'Hook', 120);
-    case 'story_idea': return clip(item.story_title || item.title || 'Story idea', 280);
-    case 'series': return clip(item.series_name || 'Series', 280);
-    default: return 'Untitled';
+    case 'title': return clip(item.title || t('Untitled'), 280);
+    case 'hook': return clip(item.hook_text || t('Hook'), 120);
+    case 'story_idea': return clip(item.story_title || item.title || t('Story idea'), 280);
+    case 'series': return clip(item.series_name || t('Series'), 280);
+    default: return t('Untitled');
   }
 }
 

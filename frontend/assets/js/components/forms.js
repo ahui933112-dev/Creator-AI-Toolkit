@@ -2,6 +2,7 @@ import { h, icon, mount } from '../dom.js';
 import { api } from '../api.js';
 import { state } from '../store.js';
 import { badge, debounce, lockBadge, toast } from '../ui.js';
+import { t } from '../i18n/index.js';
 
 let uid = 0;
 const nextId = () => `f${++uid}`;
@@ -32,7 +33,7 @@ export function selectBox(options, { value = '', placeholder, disabled, onChange
     opts.map((o) => h('option', { value: o.value, disabled: o.disabled || null }, o.label)));
 }
 
-export const genreOptions = () => state.genres.map((g) => ({ value: g.id, label: `${g.name} — ${g.category}${g.locked ? ' (locked)' : ''}`, disabled: !!g.locked }));
+export const genreOptions = () => state.genres.map((g) => ({ value: g.id, label: `${g.name} — ${g.category}${g.locked ? ` (${t('locked')})` : ''}`, disabled: !!g.locked }));
 
 // Drop empty values so optional fields are simply not sent.
 export function clean(obj) {
@@ -61,7 +62,7 @@ export function chipGroup({ options, value = [], multi = true, max = Infinity, o
     if (o.locked || o.disabled) { if (o.onBlocked) o.onBlocked(); return; }
     if (!multi) sel = new Set([o.value]);
     else if (sel.has(o.value)) sel.delete(o.value);
-    else if (sel.size >= max) { toast(`You can select up to ${max}.`, 'info'); return; }
+    else if (sel.size >= max) { toast(t('You can select up to {max}.', { max }), 'info'); return; }
     else sel.add(o.value);
     draw();
     if (onChange) onChange([...sel]);
@@ -83,11 +84,11 @@ export function estimator(getQuery) {
     try {
       const { data } = await api.get('/credits/estimate', q);
       el.classList.toggle('is-bad', !data.affordable);
-      mount(el, icon('zap', 14), 'Cost: ', h('strong', null, String(data.cost)), ` credit${data.cost === 1 ? '' : 's'} · Balance: ${data.balance}`,
-        data.affordable ? null : badge('Not enough credits', 'red'));
+      mount(el, icon('zap', 14), t('Cost:') + ' ', h('strong', null, String(data.cost)), ` ${data.cost === 1 ? t('credit') : t('credits')} · ${t('Balance:')} ${data.balance}`,
+        data.affordable ? null : badge(t('Not enough credits'), 'red'));
     } catch {
       el.classList.remove('is-bad');
-      mount(el, icon('zap', 14), 'The exact cost is calculated by the server.');
+      mount(el, icon('zap', 14), t('The exact cost is calculated by the server.'));
     }
   };
   const refresh = debounce(run, 250);

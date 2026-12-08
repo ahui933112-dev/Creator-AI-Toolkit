@@ -1,6 +1,7 @@
 import { h } from '../dom.js';
 import { badge } from '../ui.js';
 import { labelOf } from '../meta.js';
+import { t } from '../i18n/index.js';
 
 export function fieldBlock(label, value, { cls, strong } = {}) {
   if (value == null || value === '') return null;
@@ -10,41 +11,41 @@ export function fieldBlock(label, value, { cls, strong } = {}) {
 }
 
 export const titleFields = (it) => [
-  fieldBlock('Short Concept', it.short_concept),
-  fieldBlock('Main Conflict', it.main_conflict),
-  fieldBlock('Hook', it.hook, { cls: 'is-hook' }),
-  fieldBlock('Suggested Ending', it.suggested_ending),
-  fieldBlock('Series Potential', it.series_potential),
+  fieldBlock(t('Short Concept'), it.short_concept),
+  fieldBlock(t('Main Conflict'), it.main_conflict),
+  fieldBlock(t('Hook'), it.hook, { cls: 'is-hook' }),
+  fieldBlock(t('Suggested Ending'), it.suggested_ending),
+  fieldBlock(t('Series Potential'), it.series_potential),
 ];
 
 export const hookFields = (it) => [
-  fieldBlock('Hook Text', it.hook_text, { cls: 'is-hook', strong: true }),
-  fieldBlock('Opening Scene', it.opening_scene),
-  fieldBlock('Character Action', it.character_action),
-  fieldBlock('Suggested Camera Shot', it.suggested_camera_shot),
-  fieldBlock('Sound Effect Suggestion', it.sound_effect_suggestion),
-  fieldBlock('Viewer Curiosity', it.viewer_curiosity),
-  fieldBlock('Connection to Story', it.connection_to_story),
+  fieldBlock(t('Hook Text'), it.hook_text, { cls: 'is-hook', strong: true }),
+  fieldBlock(t('Opening Scene'), it.opening_scene),
+  fieldBlock(t('Character Action'), it.character_action),
+  fieldBlock(t('Suggested Camera Shot'), it.suggested_camera_shot),
+  fieldBlock(t('Sound Effect Suggestion'), it.sound_effect_suggestion),
+  fieldBlock(t('Viewer Curiosity'), it.viewer_curiosity),
+  fieldBlock(t('Connection to Story'), it.connection_to_story),
 ];
 
 const people = (list = []) => (list.length
   ? h('ul', { class: 'plain-list' }, list.map((c) => h('li', null,
-    h('strong', null, c.name || 'Unnamed'), c.role ? h('span', { class: 'muted' }, ` · ${c.role}`) : null,
+    h('strong', null, c.name || t('Unnamed')), c.role ? h('span', { class: 'muted' }, ` · ${c.role}`) : null,
     c.description ? h('div', { class: 'muted' }, c.description) : null)))
   : null);
 
 export function storyView(it, { actions } = {}) {
   return h('article', { class: 'card card-pad story-view' },
-    h('div', { class: 'item-head' }, h('h2', { class: 'item-title' }, it.story_title || it.title || 'Story idea'), it.language ? badge(it.language.toUpperCase(), 'blue') : null),
-    fieldBlock('Story Premise', it.story_premise, { cls: 'is-hook' }),
-    fieldBlock('Main Character', it.main_character),
-    it.supporting_characters?.length ? h('div', { class: 'item-field' }, h('div', { class: 'item-label' }, 'Supporting Characters'), people(it.supporting_characters)) : null,
-    fieldBlock('Setting', it.setting),
-    fieldBlock('Main Conflict', it.main_conflict),
-    fieldBlock('Important Secret', it.important_secret),
-    fieldBlock('Twist', it.twist),
-    fieldBlock('Cliffhanger', it.cliffhanger || 'None — this story is self-contained.'),
-    fieldBlock('Possible Continuation', it.possible_continuation),
+    h('div', { class: 'item-head' }, h('h2', { class: 'item-title' }, it.story_title || it.title || t('Story idea')), it.language ? badge(it.language.toUpperCase(), 'blue') : null),
+    fieldBlock(t('Story Premise'), it.story_premise, { cls: 'is-hook' }),
+    fieldBlock(t('Main Character'), it.main_character),
+    it.supporting_characters?.length ? h('div', { class: 'item-field' }, h('div', { class: 'item-label' }, t('Supporting Characters')), people(it.supporting_characters)) : null,
+    fieldBlock(t('Setting'), it.setting),
+    fieldBlock(t('Main Conflict'), it.main_conflict),
+    fieldBlock(t('Important Secret'), it.important_secret),
+    fieldBlock(t('Twist'), it.twist),
+    fieldBlock(t('Cliffhanger'), it.cliffhanger || t('None — this story is self-contained.')),
+    fieldBlock(t('Possible Continuation'), it.possible_continuation),
     actions ? h('div', { class: 'card-actions' }, actions) : null);
 }
 
@@ -52,28 +53,28 @@ export function seriesView(it, { actions, extra } = {}) {
   const eps = it.episodes || [];
   return h('article', { class: 'card card-pad series-view' },
     h('div', { class: 'item-head' },
-      h('h2', { class: 'item-title' }, it.series_name || 'Series'),
+      h('h2', { class: 'item-title' }, it.series_name || t('Series')),
       h('div', { class: 'row' },
         it.story_mode ? badge(labelOf('story_modes', it.story_mode), 'blue') : null,
-        badge(`${eps.length} episode${eps.length === 1 ? '' : 's'}`, 'gray'),
+        badge(eps.length === 1 ? t('1 episode') : t('{n} episodes', { n: eps.length }), 'gray'),
         it.episode_duration ? badge(it.episode_duration, 'gray') : null)),
-    fieldBlock('Series Premise', it.series_premise, { cls: 'is-hook' }),
-    it.character_profiles?.length ? h('div', { class: 'item-field' }, h('div', { class: 'item-label' }, 'Character Profiles'),
+    fieldBlock(t('Series Premise'), it.series_premise, { cls: 'is-hook' }),
+    it.character_profiles?.length ? h('div', { class: 'item-field' }, h('div', { class: 'item-label' }, t('Character Profiles')),
       h('div', { class: 'grid-2' }, it.character_profiles.map((c) => h('div', { class: 'mini-card' },
         h('strong', null, c.name), c.role ? h('span', { class: 'muted' }, ` · ${c.role}`) : null,
         c.description ? h('p', null, c.description) : null,
-        c.goal ? h('p', { class: 'muted small' }, `Goal: ${c.goal}`) : null,
-        c.flaw ? h('p', { class: 'muted small' }, `Flaw: ${c.flaw}`) : null)))) : null,
-    eps.length ? h('div', { class: 'item-field' }, h('div', { class: 'item-label' }, 'Episodes'),
+        c.goal ? h('p', { class: 'muted small' }, t('Goal: {text}', { text: c.goal })) : null,
+        c.flaw ? h('p', { class: 'muted small' }, t('Flaw: {text}', { text: c.flaw })) : null)))) : null,
+    eps.length ? h('div', { class: 'item-field' }, h('div', { class: 'item-label' }, t('Episodes')),
       h('div', { class: 'episodes' }, eps.map((e, i) => h('details', { class: 'episode', open: i === 0 && eps.length <= 3 },
-        h('summary', null, h('span', { class: 'ep-num' }, `Ep ${e.episode_number}`), h('span', { class: 'ep-title' }, e.title)),
-        fieldBlock('Hook', e.hook, { cls: 'is-hook' }),
-        fieldBlock('Story Concept', e.story_concept),
-        fieldBlock('Cliffhanger', e.cliffhanger || 'None')))))
+        h('summary', null, h('span', { class: 'ep-num' }, t('Ep {n}', { n: e.episode_number })), h('span', { class: 'ep-title' }, e.title)),
+        fieldBlock(t('Hook'), e.hook, { cls: 'is-hook' }),
+        fieldBlock(t('Story Concept'), e.story_concept),
+        fieldBlock(t('Cliffhanger'), e.cliffhanger || t('None'))))))
       : null,
-    fieldBlock('Long-Term Mystery', it.long_term_mystery),
-    fieldBlock('Unresolved Question', it.unresolved_question),
-    it.character_development?.length ? h('div', { class: 'item-field' }, h('div', { class: 'item-label' }, 'Character Development'),
+    fieldBlock(t('Long-Term Mystery'), it.long_term_mystery),
+    fieldBlock(t('Unresolved Question'), it.unresolved_question),
+    it.character_development?.length ? h('div', { class: 'item-field' }, h('div', { class: 'item-label' }, t('Character Development')),
       h('ul', { class: 'plain-list' }, it.character_development.map((c) => h('li', null, h('strong', null, c.name), h('div', { class: 'muted' }, c.development))))) : null,
     extra || null,
     actions ? h('div', { class: 'card-actions' }, actions) : null);
@@ -94,7 +95,7 @@ export function renderContent(type, c = {}) {
 
 // Render a usage_logs.output_json defensively (shape: {items:[...]} or {item:{...}}).
 export function renderOutput(generationType, out) {
-  if (!out) return h('p', { class: 'muted' }, 'No stored output.');
+  if (!out) return h('p', { class: 'muted' }, t('No stored output.'));
   const type = { titles: 'title', hooks: 'hook', story_idea: 'story_idea', series: 'series' }[generationType];
   const items = Array.isArray(out.items) ? out.items : out.item ? [out.item] : Array.isArray(out) ? out : null;
   if (!items || !type) return h('pre', { class: 'pre' }, JSON.stringify(out, null, 2));

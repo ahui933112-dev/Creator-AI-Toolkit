@@ -2,6 +2,7 @@ import { h, icon, mount } from '../dom.js';
 import { state } from '../store.js';
 import { genresByCategory } from '../meta.js';
 import { toast } from '../ui.js';
+import { t } from '../i18n/index.js';
 
 // Multi-select genre picker: search + category filter + chips. Locked (plan) genres show a lock.
 export function genrePicker({ max = 1, value = [], onChange = () => {} } = {}) {
@@ -13,17 +14,17 @@ export function genrePicker({ max = 1, value = [], onChange = () => {} } = {}) {
 
   const selectedBox = h('div', { class: 'chips selected-chips', 'aria-live': 'polite' });
   const search = h('input', {
-    class: 'input', type: 'search', placeholder: 'Search genres…', 'aria-label': 'Search genres',
+    class: 'input', type: 'search', placeholder: t('Search genres…'), 'aria-label': t('Search genres'),
     onInput: (e) => { q = e.target.value.trim().toLowerCase(); drawGrid(); },
   });
-  const catBar = h('div', { class: 'chips chips-scroll', role: 'tablist', 'aria-label': 'Genre categories' });
+  const catBar = h('div', { class: 'chips chips-scroll', role: 'tablist', 'aria-label': t('Genre categories') });
   const grid = h('div', { class: 'chips genre-grid' });
   const counter = h('span', { class: 'muted small' });
 
   function toggle(g) {
-    if (g.locked) { toast(`"${g.name}" is not included in your plan. Upgrade to unlock it.`, 'info'); return; }
+    if (g.locked) { toast(t('"{name}" is not included in your plan. Upgrade to unlock it.', { name: g.name }), 'info'); return; }
     if (sel.includes(g.id)) sel = sel.filter((x) => x !== g.id);
-    else if (sel.length >= max) { toast(`Your plan allows up to ${max} genre${max === 1 ? '' : 's'} per request.`, 'info'); return; }
+    else if (sel.length >= max) { toast(max === 1 ? t('Your plan allows 1 genre per request.') : t('Your plan allows up to {max} genres per request.', { max }), 'info'); return; }
     else sel = [...sel, g.id];
     drawAll();
     onChange(sel.slice());
@@ -32,9 +33,9 @@ export function genrePicker({ max = 1, value = [], onChange = () => {} } = {}) {
   function drawSelected() {
     const items = sel.map((id) => state.genres.find((g) => g.id === id)).filter(Boolean);
     mount(selectedBox, items.length
-      ? items.map((g) => h('button', { type: 'button', class: 'chip is-on', 'aria-label': `Remove ${g.name}`, onClick: () => toggle(g) }, g.name, icon('x', 12)))
-      : h('span', { class: 'muted small' }, 'No genre selected — the AI will choose freely.'));
-    mount(counter, `${sel.length}/${max} selected`);
+      ? items.map((g) => h('button', { type: 'button', class: 'chip is-on', 'aria-label': t('Remove {name}', { name: g.name }), onClick: () => toggle(g) }, g.name, icon('x', 12)))
+      : h('span', { class: 'muted small' }, t('No genre selected — the AI will choose freely.')));
+    mount(counter, t('{n}/{max} selected', { n: sel.length, max }));
   }
 
   function drawCats() {
@@ -42,7 +43,7 @@ export function genrePicker({ max = 1, value = [], onChange = () => {} } = {}) {
     mount(catBar, cats.map((c) => h('button', {
       type: 'button', role: 'tab', 'aria-selected': String(c === cat), class: ['chip', 'chip-ghost', c === cat && 'is-on'],
       onClick: () => { cat = c; drawCats(); drawGrid(); },
-    }, c === 'all' ? 'All' : c)));
+    }, c === 'all' ? t('All') : c)));
   }
 
   function drawGrid() {
@@ -53,7 +54,7 @@ export function genrePicker({ max = 1, value = [], onChange = () => {} } = {}) {
       class: ['chip', sel.includes(g.id) && 'is-on', g.locked && 'is-locked'],
       onClick: () => toggle(g),
     }, g.locked ? icon('lock', 12) : null, g.name, cat === 'all' ? h('span', { class: 'chip-cat' }, g.category) : null))
-      : h('span', { class: 'muted small' }, 'No genres match your search.'));
+      : h('span', { class: 'muted small' }, t('No genres match your search.')));
   }
 
   function drawAll() { drawSelected(); drawCats(); drawGrid(); }
@@ -86,7 +87,7 @@ export function subgenrePicker({ max = 5 } = {}) {
       type: 'button', class: ['chip', sel.includes(s.id) && 'is-on'], 'aria-pressed': String(sel.includes(s.id)), title: s.genre,
       onClick: () => {
         if (sel.includes(s.id)) sel = sel.filter((x) => x !== s.id);
-        else if (sel.length >= max) { toast(`Up to ${max} sub-genres.`, 'info'); return; }
+        else if (sel.length >= max) { toast(t('Up to {max} sub-genres.', { max }), 'info'); return; }
         else sel = [...sel, s.id];
         draw();
       },
