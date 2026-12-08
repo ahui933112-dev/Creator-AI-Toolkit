@@ -1,4 +1,5 @@
 import { AnthropicProvider } from './anthropic.js';
+import { GeminiProvider } from './gemini.js';
 import { OpenAiCompatibleProvider } from './openaiCompatible.js';
 import { UnconfiguredProvider } from './base.js';
 
@@ -9,6 +10,7 @@ const ADAPTERS = {
   openai: OpenAiCompatibleProvider,
   openai_compatible: OpenAiCompatibleProvider,
   anthropic: AnthropicProvider,
+  gemini: GeminiProvider,
 };
 
 export function createProvider(env, overrides = {}) {
