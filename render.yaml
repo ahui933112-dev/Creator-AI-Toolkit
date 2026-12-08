@@ -12,7 +12,7 @@ services:
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "20"
       - key: NODE_ENV
         value: production
       - key: SERVE_FRONTEND

@@ -1,0 +1,12 @@
+{
+  // Cloudflare Workers (static assets) config for the frontend.
+  // Build command in Cloudflare: node scripts/build-frontend.js
+  // Deploy command:              npx wrangler deploy
+  "name": "creator-ai-toolkit",
+  "compatibility_date": "2025-01-01",
+  "assets": {
+    "directory": "./frontend",
+    // Serve index.html for unknown paths so /titles, /library, /admin ... work on refresh.
+    "not_found_handling": "single-page-application"
+  }
+}
