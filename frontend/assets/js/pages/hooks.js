@@ -8,6 +8,7 @@ import { debounce, emptyState, openModal, pageHead, skeletonCards, skeletonRows,
 import { chipGroup, clean, estimator, field, genreOptions, selectBox, textArea, textInput } from '../components/forms.js';
 import { hookCard } from '../components/cards.js';
 import { aiErrorState, reportError } from '../components/errors.js';
+import { t } from '../i18n/index.js';
 
 export async function mount(root) {
   const pre = takePrefill('hooks') || {};
@@ -15,19 +16,19 @@ export async function mount(root) {
   const selected = new Set();
   let cards = [];
 
-  const title = textInput({ value: pre.title || '', placeholder: 'The title these hooks must belong to', maxlength: 200 });
-  const concept = textArea({ value: pre.short_concept || '', placeholder: 'Short concept of the story (recommended — makes hooks more relevant)', maxlength: 1500 });
-  const conflict = textInput({ value: pre.main_conflict || '', placeholder: 'Main conflict (optional)' });
-  const genre = selectBox(genreOptions(), { value: pre.genre_id || '', placeholder: 'No genre' });
+  const title = textInput({ value: pre.title || '', placeholder: t('The title these hooks must belong to'), maxlength: 200 });
+  const concept = textArea({ value: pre.short_concept || '', placeholder: t('Short concept of the story (recommended — makes hooks more relevant)'), maxlength: 1500 });
+  const conflict = textInput({ value: pre.main_conflict || '', placeholder: t('Main conflict (optional)') });
+  const genre = selectBox(genreOptions(), { value: pre.genre_id || '', placeholder: t('No genre') });
   const language = selectBox(metaList('languages'), { value: pre.language || defaultLanguage() });
-  const tone = selectBox(metaList('tones'), { value: pre.tone || defaultTone(), placeholder: 'Any tone' });
-  const preset = selectBox(state.presets.map((p) => ({ value: p.id, label: p.name })), { placeholder: 'No preset', disabled: !allowed('presets') });
+  const tone = selectBox(metaList('tones'), { value: pre.tone || defaultTone(), placeholder: t('Any tone') });
+  const preset = selectBox(state.presets.map((p) => ({ value: p.id, label: p.name })), { placeholder: t('No preset'), disabled: !allowed('presets') });
   const mode = selectBox(metaList('story_modes'), { value: 'standalone', disabled: !allowed('advanced') });
-  const extra = textArea({ placeholder: 'Extra instructions (optional)', disabled: !allowed('advanced') });
+  const extra = textArea({ placeholder: t('Extra instructions (optional)'), disabled: !allowed('advanced') });
 
   const types = chipGroup({
-    options: metaList('hook_types').map((t) => ({ value: t.value, label: t.label, title: t.description })),
-    value: [], max: 15, ariaLabel: 'Hook types',
+    options: metaList('hook_types').map((ht) => ({ value: ht.value, label: ht.label, title: ht.description })),
+    value: [], max: 15, ariaLabel: t('Hook types'),
   });
   const countOpts = [1, 3, 5, 10, 20].filter((n) => n <= maxHooks());
   const count = selectBox(countOpts.map((n) => ({ value: String(n), label: String(n) })), { value: String(countOpts.includes(5) ? 5 : countOpts[countOpts.length - 1]), onChange: () => est.refresh() });
@@ -36,8 +37,8 @@ export async function mount(root) {
   const results = h('section', { class: 'results', 'aria-live': 'polite' });
   const bar = h('div', { class: 'result-bar' });
   const grid = h('div', { class: 'card-list' });
-  const submit = h('button', { class: 'btn btn-primary btn-lg', type: 'submit' }, icon('zap', 18), 'Generate hooks');
-  const moreBtn = h('button', { class: 'btn', type: 'button' }, icon('plus', 16), 'Generate more');
+  const submit = h('button', { class: 'btn btn-primary btn-lg', type: 'submit' }, icon('zap', 18), t('Generate hooks'));
+  const moreBtn = h('button', { class: 'btn', type: 'button' }, icon('plus', 16), t('Generate more'));
 
   const body = (existing) => clean({
     title: title.value, short_concept: concept.value, main_conflict: conflict.value, genre_id: genre.value,
@@ -52,16 +53,16 @@ export async function mount(root) {
   });
 
   function drawBar() {
-    const all = h('input', { class: 'check', type: 'checkbox', 'aria-label': 'Select all', checked: items.length > 0 && selected.size === items.length,
+    const all = h('input', { class: 'check', type: 'checkbox', 'aria-label': t('Select all'), checked: items.length > 0 && selected.size === items.length,
       onChange: (e) => {
         cards.forEach((c, i) => { const cb = c.querySelector('.check'); cb.checked = e.target.checked; c.classList.toggle('is-selected', e.target.checked); if (e.target.checked) selected.add(items[i]); else selected.delete(items[i]); });
         drawBar();
       } });
     const text = (list) => list.map((i) => `${i.hook_text}\n(${i.hook_type})`).join('\n\n');
-    put(bar, h('label', { class: 'row' }, all, h('span', null, `${items.length} hook${items.length === 1 ? '' : 's'} for “${title.value.trim()}”`)),
+    put(bar, h('label', { class: 'row' }, all, h('span', null, items.length === 1 ? t('1 hook for “{title}”', { title: title.value.trim() }) : t('{n} hooks for “{title}”', { n: items.length, title: title.value.trim() }))),
       h('div', { class: 'row' },
-        h('button', { class: 'btn btn-sm', type: 'button', disabled: !selected.size, onClick: async () => { await copyText(text(items.filter((i) => selected.has(i)))); toastOk('Copied selected hooks'); } }, icon('copy', 15), 'Copy selected'),
-        h('button', { class: 'btn btn-sm', type: 'button', onClick: async () => { await copyText(items.map((i) => itemToText('hook', i)).join('\n\n----------\n\n')); toastOk('Copied all hooks'); } }, icon('copy', 15), 'Copy all details')));
+        h('button', { class: 'btn btn-sm', type: 'button', disabled: !selected.size, onClick: async () => { await copyText(text(items.filter((i) => selected.has(i)))); toastOk(t('Copied selected hooks')); } }, icon('copy', 15), t('Copy selected')),
+        h('button', { class: 'btn btn-sm', type: 'button', onClick: async () => { await copyText(items.map((i) => itemToText('hook', i)).join('\n\n----------\n\n')); toastOk(t('Copied all hooks')); } }, icon('copy', 15), t('Copy all details'))));
   }
 
   function drawResults() {
@@ -73,17 +74,17 @@ export async function mount(root) {
   }
 
   async function generate({ append }) {
-    if (!title.value.trim()) { title.focus(); reportError(new Error('Enter the title these hooks are for.')); return; }
+    if (!title.value.trim()) { title.focus(); reportError(new Error(t('Enter the title these hooks are for.'))); return; }
     if (!append) put(results, skeletonCards(3));
     try {
       const { data, meta } = await api.ai('/ai/hooks', body(append ? items.map((i) => i.hook_text) : undefined));
       setBalance(meta?.balance);
       const got = data.items || [];
       items = append ? [...items, ...got] : got;
-      if (!items.length) { put(results, emptyState({ icon: 'zap', title: 'No hooks returned', text: 'Try again with a more specific concept.' })); return; }
+      if (!items.length) { put(results, emptyState({ icon: 'zap', title: t('No hooks returned'), text: t('Try again with a more specific concept.') })); return; }
       drawResults();
       est.refresh();
-      toastOk(`Generated ${got.length} hook${got.length === 1 ? '' : 's'} · ${meta?.cost ?? 0} credits`);
+      toastOk(`${got.length === 1 ? t('Generated 1 hook') : t('Generated {n} hooks', { n: got.length })} · ${t('{n} credits', { n: meta?.cost ?? 0 })}`);
     } catch (e) {
       if (append) reportError(e); else put(results, aiErrorState(e, { onRetry: () => form.requestSubmit() }));
       est.refresh();
@@ -95,14 +96,14 @@ export async function mount(root) {
   // ---- pick a title from the library ----
   function pickFromLibrary() {
     const list = h('div', { class: 'list-card' });
-    const q = h('input', { class: 'input', type: 'search', placeholder: 'Search saved titles…', 'aria-label': 'Search saved titles', onInput: debounce(() => load(), 300) });
+    const q = h('input', { class: 'input', type: 'search', placeholder: t('Search saved titles…'), 'aria-label': t('Search saved titles'), onInput: debounce(() => load(), 300) });
     async function load() {
       put(list, skeletonRows(4));
       try {
         const { data } = await api.get('/projects', { type: 'title', q: q.value.trim(), limit: 30 });
         put(list, data.length ? data.map((p) => h('button', { class: 'list-row', type: 'button', onClick: () => use(p) },
           h('span', { class: 'row-main' }, h('strong', null, p.title), h('span', { class: 'muted small' }, p.content_json?.short_concept || p.genre_name || ''))))
-          : emptyState({ icon: 'folder', title: 'No saved titles', text: 'Save titles from the Title Generator first.' }));
+          : emptyState({ icon: 'folder', title: t('No saved titles'), text: t('Save titles from the Title Generator first.') }));
       } catch (e) { put(list, aiErrorState(e, { onRetry: load })); }
     }
     function use(p) {
@@ -113,9 +114,9 @@ export async function mount(root) {
       if (p.genre_id) genre.value = p.genre_id;
       if (c.language) language.value = c.language;
       m.close();
-      toastOk('Title loaded');
+      toastOk(t('Title loaded'));
     }
-    const m = openModal({ title: 'Pick a saved title', size: 'md', content: h('div', { class: 'stack' }, q, list) });
+    const m = openModal({ title: t('Pick a saved title'), size: 'md', content: h('div', { class: 'stack' }, q, list) });
     load();
   }
 
@@ -123,19 +124,19 @@ export async function mount(root) {
     e.preventDefault();
     withBusy(submit, () => generate({ append: false }));
   } },
-  h('div', { class: 'row between' }, h('h2', { class: 'section-title' }, 'Which story is this for?'),
-    h('button', { class: 'btn btn-sm', type: 'button', onClick: pickFromLibrary }, icon('folder', 15), 'Pick from library')),
-  field('Title', title, { required: true, hint: 'Hooks are written specifically for this title and concept.' }),
-  field('Short concept', concept), field('Main conflict', conflict),
-  h('div', { class: 'grid-3' }, field('Genre', genre), field('Language', language), field('Tone', tone)),
-  field('Hook types', types, { hint: 'Select none to let the AI choose the best fit, or pick any of the 15 types.' }),
+  h('div', { class: 'row between' }, h('h2', { class: 'section-title' }, t('Which story is this for?')),
+    h('button', { class: 'btn btn-sm', type: 'button', onClick: pickFromLibrary }, icon('folder', 15), t('Pick from library'))),
+  field(t('Title'), title, { required: true, hint: t('Hooks are written specifically for this title and concept.') }),
+  field(t('Short concept'), concept), field(t('Main conflict'), conflict),
+  h('div', { class: 'grid-3' }, field(t('Genre'), genre), field(t('Language'), language), field(t('Tone'), tone)),
+  field(t('Hook types'), types, { hint: t('Select none to let the AI choose the best fit, or pick any of the 15 types.') }),
   h('div', { class: 'grid-3' },
-    field('Number of hooks', count),
-    field('Story preset', preset, { lock: allowed('presets') ? null : 'Creator' }),
-    field('Story type', mode, { lock: allowed('advanced') ? null : 'Pro' })),
-  field('Additional instructions', extra, { lock: allowed('advanced') ? null : 'Pro' }),
+    field(t('Number of hooks'), count),
+    field(t('Story preset'), preset, { lock: allowed('presets') ? null : 'Creator' }),
+    field(t('Story type'), mode, { lock: allowed('advanced') ? null : 'Pro' })),
+  field(t('Additional instructions'), extra, { lock: allowed('advanced') ? null : 'Pro' }),
   h('div', { class: 'form-foot' }, est, submit));
 
-  put(root, pageHead('Hook Generator', 'Hooks designed for the first seconds of your clip, tied directly to your title and story concept.'), form, results);
-  put(results, emptyState({ icon: 'zap', title: 'Your hooks will appear here', text: 'Enter a title, choose hook types and generate.' }));
+  put(root, pageHead(t('Hook Generator'), t('Hooks designed for the first seconds of your clip, tied directly to your title and story concept.')), form, results);
+  put(results, emptyState({ icon: 'zap', title: t('Your hooks will appear here'), text: t('Enter a title, choose hook types and generate.') }));
 }

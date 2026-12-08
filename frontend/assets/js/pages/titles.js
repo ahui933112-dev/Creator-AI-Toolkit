@@ -9,6 +9,7 @@ import { chipGroup, clean, estimator, field, selectBox, textArea, textInput } fr
 import { genrePicker, subgenrePicker } from '../components/genrePicker.js';
 import { titleCard } from '../components/cards.js';
 import { aiErrorState, reportError } from '../components/errors.js';
+import { t } from '../i18n/index.js';
 
 export async function mount(root) {
   let items = [];
@@ -18,16 +19,16 @@ export async function mount(root) {
   const subs = subgenrePicker({ max: 5 });
   const picker = genrePicker({ max: maxGenres(), onChange: () => subs.update(picker.getGenres()) });
 
-  const topic = textInput({ placeholder: 'e.g. A phone that rings from inside the wall' });
-  const character = textInput({ placeholder: 'e.g. A night-shift security guard' });
-  const setting = textInput({ placeholder: 'e.g. An abandoned shopping mall' });
-  const audience = textInput({ placeholder: 'e.g. Teens who love mystery clips' });
+  const topic = textInput({ placeholder: t('e.g. A phone that rings from inside the wall') });
+  const character = textInput({ placeholder: t('e.g. A night-shift security guard') });
+  const setting = textInput({ placeholder: t('e.g. An abandoned shopping mall') });
+  const audience = textInput({ placeholder: t('e.g. Teens who love mystery clips') });
   const language = selectBox(metaList('languages'), { value: defaultLanguage() });
-  const tone = selectBox(metaList('tones'), { value: defaultTone(), placeholder: 'Any tone' });
-  const length = selectBox(metaList('story_lengths'), { placeholder: 'Any length' });
+  const tone = selectBox(metaList('tones'), { value: defaultTone(), placeholder: t('Any tone') });
+  const length = selectBox(metaList('story_lengths'), { placeholder: t('Any length') });
   const mode = selectBox(metaList('story_modes'), { value: 'standalone', disabled: !allowed('advanced') });
-  const preset = selectBox(state.presets.map((p) => ({ value: p.id, label: p.name })), { placeholder: 'No preset', disabled: !allowed('presets') });
-  const extra = textArea({ placeholder: 'Anything else the AI should know (style, things to avoid…)', disabled: !allowed('advanced') });
+  const preset = selectBox(state.presets.map((p) => ({ value: p.id, label: p.name })), { placeholder: t('No preset'), disabled: !allowed('presets') });
+  const extra = textArea({ placeholder: t('Anything else the AI should know (style, things to avoid…)'), disabled: !allowed('advanced') });
 
   const presetHint = h('p', { class: 'hint' });
   preset.addEventListener('change', () => { presetHint.textContent = state.presets.find((p) => p.id === preset.value)?.description || ''; });
@@ -35,13 +36,13 @@ export async function mount(root) {
   // number of titles
   const counts = (state.meta?.title_counts || [5, 10, 20, 30]).map((n) => ({
     value: String(n), label: String(n), locked: n > maxTitles(),
-    onBlocked: () => toast(`Your plan allows up to ${maxTitles()} titles per request.`, 'info'),
+    onBlocked: () => toast(t('Your plan allows up to {n} titles per request.', { n: maxTitles() }), 'info'),
   }));
-  counts.push({ value: 'custom', label: 'Custom', locked: !allowed('bulk'), onBlocked: () => toast('Custom amounts are part of the Pro plan.', 'info') });
+  counts.push({ value: 'custom', label: t('Custom'), locked: !allowed('bulk'), onBlocked: () => toast(t('Custom amounts are part of the Pro plan.'), 'info') });
   const defaultCount = String(Math.min(10, maxTitles()));
-  const countChips = chipGroup({ options: counts, value: [defaultCount], multi: false, ariaLabel: 'Number of titles', onChange: () => { syncCustom(); est.refresh(); } });
+  const countChips = chipGroup({ options: counts, value: [defaultCount], multi: false, ariaLabel: t('Number of titles'), onChange: () => { syncCustom(); est.refresh(); } });
   const customInput = textInput({ type: 'number', min: 1, max: maxTitles(), value: String(Math.min(30, maxTitles())), onInput: () => est.refresh() });
-  const customWrap = h('div', { class: 'custom-count', hidden: true }, field(`Custom amount (1–${maxTitles()})`, customInput));
+  const customWrap = h('div', { class: 'custom-count', hidden: true }, field(t('Custom amount (1–{max})', { max: maxTitles() }), customInput));
   const syncCustom = () => { customWrap.hidden = countChips.getValue()[0] !== 'custom'; };
   const getCount = () => {
     const v = countChips.getValue()[0];
@@ -51,7 +52,7 @@ export async function mount(root) {
   const est = estimator(() => ({ type: 'titles', count: getCount() }));
 
   const results = h('section', { class: 'results', 'aria-live': 'polite' });
-  const submit = h('button', { class: 'btn btn-primary btn-lg', type: 'submit' }, icon('sparkle', 18), 'Generate titles');
+  const submit = h('button', { class: 'btn btn-primary btn-lg', type: 'submit' }, icon('sparkle', 18), t('Generate titles'));
 
   const buildBody = () => clean({
     genre_ids: picker.getIds(), subgenre_ids: subs.getIds(),
@@ -71,16 +72,16 @@ export async function mount(root) {
   const grid = h('div', { class: 'card-list' });
 
   function drawBar() {
-    const all = h('input', { class: 'check', type: 'checkbox', 'aria-label': 'Select all', checked: items.length > 0 && selected.size === items.length,
+    const all = h('input', { class: 'check', type: 'checkbox', 'aria-label': t('Select all'), checked: items.length > 0 && selected.size === items.length,
       onChange: (e) => {
         cards.forEach((c, i) => { const cb = c.querySelector('.check'); cb.checked = e.target.checked; c.classList.toggle('is-selected', e.target.checked); if (e.target.checked) selected.add(items[i]); else selected.delete(items[i]); });
         drawBar();
       } });
-    put(bar, h('label', { class: 'row' }, all, h('span', null, `${items.length} title${items.length === 1 ? '' : 's'}`)),
+    put(bar, h('label', { class: 'row' }, all, h('span', null, items.length === 1 ? t('1 title') : t('{n} titles', { n: items.length }))),
       h('div', { class: 'row' },
-        selected.size ? h('span', { class: 'muted small' }, `${selected.size} selected`) : null,
-        h('button', { class: 'btn btn-sm', type: 'button', disabled: !selected.size, onClick: async () => { await copyText(titlesToText(items.filter((i) => selected.has(i)))); toastOk(`Copied ${selected.size} title${selected.size === 1 ? '' : 's'}`); } }, icon('copy', 15), 'Copy selected'),
-        h('button', { class: 'btn btn-sm', type: 'button', onClick: async () => { await copyText(titlesToText(items)); toastOk('Copied all titles'); } }, icon('copy', 15), 'Copy all')));
+        selected.size ? h('span', { class: 'muted small' }, t('{n} selected', { n: selected.size })) : null,
+        h('button', { class: 'btn btn-sm', type: 'button', disabled: !selected.size, onClick: async () => { await copyText(titlesToText(items.filter((i) => selected.has(i)))); toastOk(selected.size === 1 ? t('Copied 1 title') : t('Copied {n} titles', { n: selected.size })); } }, icon('copy', 15), t('Copy selected')),
+        h('button', { class: 'btn btn-sm', type: 'button', onClick: async () => { await copyText(titlesToText(items)); toastOk(t('Copied all titles')); } }, icon('copy', 15), t('Copy all'))));
   }
 
   function drawResults() {
@@ -98,7 +99,7 @@ export async function mount(root) {
       setBalance(meta?.balance);
       const got = data.items || [];
       items = append ? [...items, ...got] : got;
-      if (!items.length) { put(results, emptyState({ icon: 'sparkle', title: 'No titles returned', text: 'Try again or adjust your inputs.' })); return; }
+      if (!items.length) { put(results, emptyState({ icon: 'sparkle', title: t('No titles returned'), text: t('Try again or adjust your inputs.') })); return; }
       if (append) {
         const added = got.map((it) => titleCard(it, cardOpts()));
         cards.push(...added);
@@ -106,8 +107,8 @@ export async function mount(root) {
         drawBar();
       } else drawResults();
       est.refresh();
-      const refunded = meta?.refunded ? ` (${meta.refunded} refunded)` : '';
-      toastOk(`Generated ${got.length} title${got.length === 1 ? '' : 's'} · ${meta?.cost ?? 0} credits${refunded}`);
+      const refunded = meta?.refunded ? ` ${t('({n} refunded)', { n: meta.refunded })}` : '';
+      toastOk(`${got.length === 1 ? t('Generated 1 title') : t('Generated {n} titles', { n: got.length })} · ${t('{n} credits', { n: meta?.cost ?? 0 })}${refunded}`);
       if (!append) results.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       if (append) reportError(e);
@@ -129,21 +130,21 @@ export async function mount(root) {
     e.preventDefault();
     withBusy(submit, () => generate(buildBody()));
   } },
-  field('Genres', picker.el, { hint: `Pick up to ${maxGenres()} genre${maxGenres() === 1 ? '' : 's'}. Leave empty to let the AI choose.` }),
+  field(t('Genres'), picker.el, { hint: maxGenres() === 1 ? t('Pick up to 1 genre. Leave empty to let the AI choose.') : t('Pick up to {n} genres. Leave empty to let the AI choose.', { n: maxGenres() }) }),
   subs.el,
   h('div', { class: 'grid-2' },
-    field('Topic', topic), field('Main character', character), field('Setting', setting), field('Target audience', audience)),
+    field(t('Topic'), topic), field(t('Main character'), character), field(t('Setting'), setting), field(t('Target audience'), audience)),
   h('div', { class: 'grid-3' },
-    field('Language', language), field('Tone', tone), field('Story length', length)),
+    field(t('Language'), language), field(t('Tone'), tone), field(t('Story length'), length)),
   h('div', { class: 'grid-2' },
-    field('Story preset', preset, { lock: allowed('presets') ? null : 'Creator', hint: allowed('presets') ? null : 'Story style presets are available on Creator and Pro.' }),
-    field('Story type', mode, { lock: allowed('advanced') ? null : 'Pro' })),
+    field(t('Story preset'), preset, { lock: allowed('presets') ? null : 'Creator', hint: allowed('presets') ? null : t('Story style presets are available on Creator and Pro.') }),
+    field(t('Story type'), mode, { lock: allowed('advanced') ? null : 'Pro' })),
   presetHint,
-  field('Number of titles', countChips, { hint: `Your plan allows up to ${maxTitles()} per request.` }),
+  field(t('Number of titles'), countChips, { hint: t('Your plan allows up to {n} per request.', { n: maxTitles() }) }),
   customWrap,
-  field('Additional instructions', extra, { lock: allowed('advanced') ? null : 'Pro' }),
+  field(t('Additional instructions'), extra, { lock: allowed('advanced') ? null : 'Pro' }),
   h('div', { class: 'form-foot' }, est, submit));
 
-  put(root, pageHead('Title Generator', 'Generate story titles with a concept, conflict, hook, ending and series potential. Every field is optional.'), form, results);
-  put(results, emptyState({ icon: 'type', title: 'Your titles will appear here', text: 'Choose a genre (or nothing at all) and press Generate. Results are never pre-filled with sample content.' }));
+  put(root, pageHead(t('Title Generator'), t('Generate story titles with a concept, conflict, hook, ending and series potential. Every field is optional.')), form, results);
+  put(results, emptyState({ icon: 'type', title: t('Your titles will appear here'), text: t('Choose a genre (or nothing at all) and press Generate. Results are never pre-filled with sample content.') }));
 }
