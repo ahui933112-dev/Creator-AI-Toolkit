@@ -1,4 +1,4 @@
-# Render Blueprint: backend API only. The frontend is deployed on Netlify.
+# Render Blueprint: backend API (also serves the frontend when SERVE_FRONTEND=true).
 # Secrets use sync: false -> Render asks for them in the dashboard; they are never stored in git.
 services:
   - type: web
@@ -12,11 +12,11 @@ services:
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: "20"
+        value: "22"
       - key: NODE_ENV
         value: production
       - key: SERVE_FRONTEND
-        value: "false"
+        value: "true"
       - key: TRUST_PROXY
         value: "1"
       # Your Netlify site URL(s), comma separated, no trailing slash. Example: https://my-studio.netlify.app
@@ -28,12 +28,13 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # Google Gemini (native API; works with the new AQ. keys from AI Studio). Put the key in AI_API_KEY in the dashboard.
       - key: AI_PROVIDER
-        value: openai
+        value: gemini
       - key: AI_BASE_URL
-        value: https://api.openai.com/v1
+        value: https://generativelanguage.googleapis.com/v1beta
       - key: AI_MODEL
-        value: gpt-4o-mini
+        value: gemini-3.8-flash
       - key: AI_API_KEY
         sync: false
       - key: AI_TIMEOUT_MS
