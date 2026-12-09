@@ -1,4 +1,7 @@
 import { BaseProvider, ProviderError, postJson } from './base.js';
+import { createLogger } from '../utils/logger.js';
+
+const log = createLogger({ silent: process.env.NODE_ENV === 'test' });
 
 // Lowest thinking effort per model family (undefined = leave the model default).
 export function thinkingConfigFor(modelId) {
@@ -37,6 +40,7 @@ export class GeminiProvider extends BaseProvider {
 
     let lastErr;
     for (const generationConfig of variants) {
+      const t0 = Date.now();
       try {
         const data = await postJson({
           url,
@@ -46,9 +50,14 @@ export class GeminiProvider extends BaseProvider {
           maxRetries,
           retryBaseMs,
         });
+        log.info('ai_call', {
+          model: modelId, ms: Date.now() - t0, thinking: generationConfig.thinkingConfig ? JSON.stringify(generationConfig.thinkingConfig) : 'default',
+          finish: data?.candidates?.[0]?.finishReason, out_tokens: data?.usageMetadata?.candidatesTokenCount, thought_tokens: data?.usageMetadata?.thoughtsTokenCount,
+        });
         return this.parse(data, modelId);
       } catch (err) {
         lastErr = err;
+        log.warn('ai_call_failed', { model: modelId, ms: Date.now() - t0, code: err?.code, upstream_status: err?.upstreamStatus, thinking: generationConfig.thinkingConfig ? JSON.stringify(generationConfig.thinkingConfig) : 'default' });
         if (!(err instanceof ProviderError) || err.upstreamStatus !== 400) throw err;
       }
     }
