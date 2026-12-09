@@ -26,7 +26,7 @@ export function openModal({ title, content, footer, size = 'md', sheet = false, 
   const closeBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Close'), onClick: () => close() }, icon('x', 18));
   const body = h('div', { class: 'modal-body' }, content);
   const dlg = h('div', { class: `modal modal-${size}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title || t('Dialog'), tabindex: '-1' },
-    h('div', { class: 'modal-head' }, h('h2', { class: 'modal-title' }, title || ''), closeBtn),
+    h('div', { class: 'modal-head' }, h('h2', { class: 'modal-title' }, t(title || '')), closeBtn),
     body,
     footer ? h('div', { class: 'modal-foot' }, footer) : null);
   const overlay = h('div', { class: ['overlay', sheet && 'is-sheet'] }, dlg);
@@ -116,7 +116,7 @@ export function errorState(err, { onRetry, title = t('Something went wrong') } =
 }
 
 // ---------- small bits ----------
-export const badge = (text, tone = 'gray') => h('span', { class: `badge badge-${tone}` }, text);
+export const badge = (text, tone = 'gray') => h('span', { class: `badge badge-${tone}` }, typeof text === 'string' ? t(text) : text);
 
 export function lockBadge(plan) {
   return h('span', { class: 'lock-badge', title: t('Available on the {plan} plan', { plan }) }, icon('lock', 11), plan);
@@ -127,7 +127,7 @@ export function tabs(items, active, onChange) {
   const render = (cur) => mount(wrap, items.map((tb) => h('button', {
     class: ['tab', tb.value === cur && 'is-active'], type: 'button', role: 'tab', 'aria-selected': String(tb.value === cur),
     onClick: () => { render(tb.value); onChange(tb.value); },
-  }, tb.label)));
+  }, t(tb.label))));
   render(active);
   return wrap;
 }
@@ -143,13 +143,13 @@ export function pager({ page, limit, total, onPage }) {
 export function dataTable({ columns, rows, empty = t('No records.') }) {
   if (!rows.length) return emptyState({ icon: 'folder', title: empty });
   return h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
-    h('thead', null, h('tr', null, columns.map((c) => h('th', { class: c.class }, c.label)))),
-    h('tbody', null, rows.map((r) => h('tr', null, columns.map((c) => h('td', { class: c.class, 'data-label': c.label }, c.render ? c.render(r) : r[c.key])))))));
+    h('thead', null, h('tr', null, columns.map((c) => h('th', { class: c.class }, t(c.label))))),
+    h('tbody', null, rows.map((r) => h('tr', null, columns.map((c) => h('td', { class: c.class, 'data-label': t(c.label) }, c.render ? c.render(r) : r[c.key])))))));
 }
 
 export function pageHead(title, subtitle, actions) {
   return h('div', { class: 'page-head' },
-    h('div', null, h('h1', null, title), subtitle ? h('p', { class: 'muted' }, subtitle) : null),
+    h('div', null, h('h1', null, t(title)), subtitle ? h('p', { class: 'muted' }, t(subtitle)) : null),
     actions ? h('div', { class: 'page-actions' }, actions) : null);
 }
 
