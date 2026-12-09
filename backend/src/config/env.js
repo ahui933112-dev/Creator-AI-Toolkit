@@ -25,6 +25,7 @@ const schema = z.object({
   AI_API_KEY: z.string().default(''),
   AI_BASE_URL: z.string().default(''),
   AI_MODEL: z.string().default(''),
+  AI_FALLBACK_MODELS: z.string().default(''),
   AI_TIMEOUT_MS: int(60000, 1000, 300000),
   AI_MAX_RETRIES: int(2, 0, 5),
   AI_JSON_MODE: bool(true),
