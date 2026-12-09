@@ -19,6 +19,7 @@ export function createProvider(env, overrides = {}) {
     baseUrl: env.AI_BASE_URL,
     apiKey: env.AI_API_KEY,
     model: env.AI_MODEL,
+    fallbackModels: String(env.AI_FALLBACK_MODELS || '').split(',').map((m) => m.trim()).filter(Boolean),
     timeoutMs: env.AI_TIMEOUT_MS,
     maxRetries: env.AI_MAX_RETRIES,
     jsonMode: env.AI_JSON_MODE,
