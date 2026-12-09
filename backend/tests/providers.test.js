@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createProvider } from '../src/providers/index.js';
 import { OpenAiCompatibleProvider } from '../src/providers/openaiCompatible.js';
 import { AnthropicProvider } from '../src/providers/anthropic.js';
+import { GeminiProvider } from '../src/providers/gemini.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -77,4 +78,44 @@ test('factory returns an unconfigured provider that never fakes output', async (
   const p = createProvider({ AI_PROVIDER: 'openai', AI_CONFIGURED: false, AI_API_KEY: '', AI_BASE_URL: '', AI_MODEL: '' });
   assert.equal(p.configured, false);
   await assert.rejects(call(p), (e) => e.code === 'AI_UNAVAILABLE');
+});
+
+test('gemini adapter uses the native API, key in header (not URL), and parses candidates', async () => {
+  let seen;
+  globalThis.fetch = async (url, init) => { seen = { url, init, body: JSON.parse(init.body) }; return res(200, { candidates: [{ content: { parts: [{ text: '{"g":1}' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 3, candidatesTokenCount: 4 }, modelVersion: 'gemini-2.5-flash' }); };
+  const out = await call(new GeminiProvider(cfg({ provider: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash' })));
+  assert.equal(out.text, '{"g":1}');
+  assert.equal(seen.url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent');
+  assert.ok(!seen.url.includes('sk-secret'));
+  assert.equal(seen.init.headers['x-goog-api-key'], 'sk-secret');
+  assert.equal(seen.body.generationConfig.responseMimeType, 'application/json');
+  assert.equal(out.usage.completion_tokens, 4);
+});
+
+test('gemini adapter retries without optional params on HTTP 400', async () => {
+  const bodies = [];
+  globalThis.fetch = async (url, init) => { bodies.push(JSON.parse(init.body)); return bodies.length === 1 ? res(400, {}) : res(200, { candidates: [{ content: { parts: [{ text: 'ok' }] } }] }); };
+  const out = await call(new GeminiProvider(cfg({ provider: 'gemini', baseUrl: 'https://x/v1beta', model: 'm' })));
+  assert.equal(out.text, 'ok');
+  assert.equal(bodies[1].generationConfig.responseMimeType, undefined);
+});
+
+test('gemini adapter asks for minimal thinking on 3.x, budget 0 on 2.5 flash, and falls back on 400', async () => {
+  const bodies = [];
+  globalThis.fetch = async (url, init) => {
+    const b = JSON.parse(init.body); bodies.push(b);
+    if (b.generationConfig.thinkingConfig && b.generationConfig.thinkingConfig.thinkingLevel === 'high') return res(400, {});
+    return res(200, { candidates: [{ content: { parts: [{ text: '{"g":1}' }] }, finishReason: 'STOP' }] });
+  };
+  const g = (model) => new GeminiProvider(cfg({ provider: 'gemini', baseUrl: 'https://x/v1beta', model }));
+  await call(g('gemini-3.8-flash'));
+  assert.deepEqual(bodies.at(-1).generationConfig.thinkingConfig, { thinkingLevel: 'minimal' });
+  await call(g('gemini-2.5-flash'));
+  assert.deepEqual(bodies.at(-1).generationConfig.thinkingConfig, { thinkingBudget: 0 });
+  await call(g('gemini-2.5-pro'));
+  assert.equal(bodies.at(-1).generationConfig.thinkingConfig, undefined);
+  // unsupported thinking param -> 400 -> retried without it
+  let n = 0; globalThis.fetch = async (url, init) => { n += 1; const b = JSON.parse(init.body); return b.generationConfig.thinkingConfig ? res(400, {}) : res(200, { candidates: [{ content: { parts: [{ text: '{}' }] }, finishReason: 'STOP' }] }); };
+  const out = await call(g('gemini-3.8-flash'));
+  assert.equal(out.text, '{}'); assert.equal(n, 2);
 });
