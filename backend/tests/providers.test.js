@@ -119,3 +119,16 @@ test('gemini adapter asks for minimal thinking on 3.x, budget 0 on 2.5 flash, an
   const out = await call(g('gemini-3.8-flash'));
   assert.equal(out.text, '{}'); assert.equal(n, 2);
 });
+
+test('gemini adapter falls back to the next model on 429 and keeps credentials errors fatal', async () => {
+  const seen = [];
+  globalThis.fetch = async (url) => { seen.push(url); return /primary/.test(url) ? res(429, {}) : res(200, { candidates: [{ content: { parts: [{ text: '{"g":1}' }] }, finishReason: 'STOP' }] }); };
+  const p = new GeminiProvider(cfg({ provider: 'gemini', baseUrl: 'https://x/v1beta', model: 'primary', fallbackModels: ['backup'], maxRetries: 0 }));
+  const out = await call(p);
+  assert.equal(out.text, '{"g":1}');
+  assert.ok(seen.some((u) => /models\/backup:/.test(u)));
+  seen.length = 0;
+  globalThis.fetch = async (url) => { seen.push(url); return res(403, {}); };
+  await assert.rejects(call(p), (e) => e.code === 'AI_UNAVAILABLE');
+  assert.equal(seen.length, 1);
+});
