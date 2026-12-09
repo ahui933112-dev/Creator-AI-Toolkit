@@ -7,6 +7,7 @@ import { buildForm, crudSection, formModal, yesNo } from '../components/adminKit
 import { auditTab, aiProviderTab, generationsTab, settingsTab, usageTab } from '../components/adminSystem.js';
 import { textInput } from '../components/forms.js';
 import { refreshMe } from '../meta.js';
+import { t } from '../i18n/index.js';
 
 const TABS = [
   { value: 'overview', label: 'Overview' }, { value: 'users', label: 'Users' }, { value: 'genres', label: 'Genres' },
@@ -21,13 +22,13 @@ function overviewTab() {
   const load = async () => {
     try {
       const { data: s } = await api.get('/admin/stats');
-      const stat = (label, v, hint) => h('div', { class: 'card stat' }, h('span', { class: 'muted' }, label), h('div', { class: 'stat-value' }, fmtNum(v)), hint ? h('div', { class: 'muted small' }, hint) : null);
+      const stat = (label, v, hint) => h('div', { class: 'card stat' }, h('span', { class: 'muted' }, t(label)), h('div', { class: 'stat-value' }, fmtNum(v)), hint ? h('div', { class: 'muted small' }, hint) : null);
       const plans = s.subscriptions_by_plan || {};
       put(root, h('div', { class: 'stat-grid' },
-        stat('Users', s.users_total, `${fmtNum(s.users_new_7d)} new in 7 days`), stat('Projects saved', s.projects_total),
-        stat('Generations', s.generations_total, `${fmtNum(s.generations_success)} ok · ${fmtNum(s.generations_failed)} failed`),
+        stat('Users', s.users_total, t('{n} new in 7 days', { n: fmtNum(s.users_new_7d) })), stat('Projects saved', s.projects_total),
+        stat('Generations', s.generations_total, t('{ok} ok · {failed} failed', { ok: fmtNum(s.generations_success), failed: fmtNum(s.generations_failed) })),
         stat('Credits spent (lifetime)', s.credits_spent_total), stat('Credits granted (lifetime)', s.credits_granted_total),
-        ...Object.entries(plans).map(([k, v]) => stat(`Active ${k} subscriptions`, v))));
+        ...Object.entries(plans).map(([k, v]) => stat(t('Active {plan} subscriptions', { plan: t(k) }), v))));
     } catch (e) { put(root, errorState(e, { onRetry: load })); }
   };
   load();
@@ -39,43 +40,43 @@ function usersTab() {
   const root = h('div', { class: 'stack' });
   const listEl = h('div');
   let page = 1; let q = '';
-  const search = textInput({ type: 'search', placeholder: 'Search email or name…', maxlength: 100 });
+  const search = textInput({ type: 'search', placeholder: t('Search email or name…'), maxlength: 100 });
   search.addEventListener('input', debounce(() => { q = search.value.trim(); page = 1; load(); }, 300));
 
-  const editUser = (u) => formModal({ title: `Edit ${u.email}`, values: u, submitText: 'Save', fields: [
+  const editUser = (u) => formModal({ title: t('Edit {name}', { name: u.email }), values: u, submitText: 'Save', fields: [
     { key: 'display_name', label: 'Display name', type: 'text', max: 80 },
     { key: 'role', label: 'Role', type: 'select', options: ['user', 'admin'], hint: 'You cannot change your own role.' },
     { key: 'is_suspended', label: 'Suspended', type: 'checkbox', hint: 'Blocks all API access' }],
-  onSubmit: async (v) => { await api.patch(`/admin/users/${u.id}`, v); toastOk('User updated'); load(); } });
+  onSubmit: async (v) => { await api.patch(`/admin/users/${u.id}`, v); toastOk(t('User updated')); load(); } });
 
-  const adjust = (u) => formModal({ title: `Adjust credits · ${u.email}`, submitText: 'Apply', values: { amount: '', reason: '' }, fields: [
-    { key: 'amount', label: 'Amount (negative to deduct)', type: 'number', required: true, hint: `Current balance: ${u.balance}` },
+  const adjust = (u) => formModal({ title: t('Adjust credits · {email}', { email: u.email }), submitText: 'Apply', values: { amount: '', reason: '' }, fields: [
+    { key: 'amount', label: 'Amount (negative to deduct)', type: 'number', required: true, hint: t('Current balance: {n}', { n: u.balance }) },
     { key: 'reason', label: 'Reason (kept in the audit log)', type: 'text', required: true }],
-  onSubmit: async (v) => { const { data } = await api.post(`/admin/users/${u.id}/credits`, v); toastOk(`New balance: ${data.balance}`); load(); } });
+  onSubmit: async (v) => { const { data } = await api.post(`/admin/users/${u.id}/credits`, v); toastOk(t('New balance: {n}', { n: data.balance })); load(); } });
 
   const assign = async (u) => {
     const { data: plans } = await api.get('/admin/plans');
-    formModal({ title: `Assign plan · ${u.email}`, submitText: 'Assign', values: { plan_id: u.plan_id || 'free', period_days: 30, grant_credits: true }, fields: [
-      { key: 'plan_id', label: 'Plan', type: 'select', options: plans.map((p) => ({ value: p.id, label: `${p.name} (${p.monthly_credits} credits)` })) },
+    formModal({ title: t('Assign plan · {email}', { email: u.email }), submitText: 'Assign', values: { plan_id: u.plan_id || 'free', period_days: 30, grant_credits: true }, fields: [
+      { key: 'plan_id', label: 'Plan', type: 'select', options: plans.map((p) => ({ value: p.id, label: t('{name} ({n} credits)', { name: t(p.name), n: p.monthly_credits }) })) },
       { key: 'period_days', label: 'Period (days)', type: 'number', min: 1, max: 3650 },
       { key: 'grant_credits', label: 'Top up credits to the plan allowance', type: 'checkbox' }],
-    onSubmit: async (v) => { await api.put(`/admin/users/${u.id}/subscription`, v); toastOk('Plan assigned'); load(); refreshMe(); } });
+    onSubmit: async (v) => { await api.put(`/admin/users/${u.id}/subscription`, v); toastOk(t('Plan assigned')); load(); refreshMe(); } });
   };
 
   async function load() {
     put(listEl, skeletonRows(6));
     try {
       const { data, meta } = await api.get('/admin/users', { page, limit: 20, q });
-      put(listEl, dataTable({ empty: 'No users found', rows: data, columns: [
+      put(listEl, dataTable({ empty: t('No users found'), rows: data, columns: [
         { label: 'User', render: (u) => h('div', null, h('strong', null, u.display_name || '—'), h('div', { class: 'muted small' }, u.email)) },
         { label: 'Role', render: (u) => badge(u.role, u.role === 'admin' ? 'blue' : 'gray') },
-        { label: 'Plan', key: 'plan_id' }, { label: 'Credits', class: 'num', render: (u) => fmtNum(u.balance) },
+        { label: 'Plan', render: (u) => t(u.plan_id || '') }, { label: 'Credits', class: 'num', render: (u) => fmtNum(u.balance) },
         { label: 'Status', render: (u) => (u.is_suspended ? badge('Suspended', 'red') : badge('Active', 'green')) },
         { label: 'Joined', render: (u) => fmtDay(u.created_at) },
         { label: '', render: (u) => h('div', { class: 'row wrap' },
-          h('button', { class: 'btn btn-sm', type: 'button', onClick: () => editUser(u) }, 'Edit'),
-          h('button', { class: 'btn btn-sm', type: 'button', onClick: () => adjust(u) }, 'Credits'),
-          h('button', { class: 'btn btn-sm', type: 'button', onClick: () => assign(u) }, 'Plan')) }] }),
+          h('button', { class: 'btn btn-sm', type: 'button', onClick: () => editUser(u) }, t('Edit')),
+          h('button', { class: 'btn btn-sm', type: 'button', onClick: () => adjust(u) }, t('Credits')),
+          h('button', { class: 'btn btn-sm', type: 'button', onClick: () => assign(u) }, t('Plan'))) }] }),
       pager({ page: meta.page, limit: meta.limit, total: meta.total, onPage: (p) => { page = p; load(); } }));
     } catch (e) { put(listEl, errorState(e, { onRetry: load })); }
   }
@@ -129,28 +130,28 @@ function plansTab() {
   const root = h('div', { class: 'stack' });
   const edit = (p) => {
     const values = { ...p, ...Object.fromEntries(LIMIT_FIELDS.map(([k]) => [`limits.${k}`, p.limits?.[k]])) };
-    formModal({ title: `Edit ${p.name} plan`, size: 'lg', values, submitText: 'Save plan', fields: [
+    formModal({ title: t('Edit {name} plan', { name: t(p.name) }), size: 'lg', values, submitText: 'Save plan', fields: [
       { key: 'name', label: 'Name', type: 'text', max: 60, required: true }, { key: 'description', label: 'Description', type: 'textarea', rows: 2, max: 500 },
       { key: 'price_cents', label: 'Price in cents (900 = 9.00)', type: 'number', min: 0 }, { key: 'currency', label: 'Currency (3 letters)', type: 'text', max: 3 },
       { key: 'monthly_credits', label: 'Monthly credits', type: 'number', min: 0 }, { key: 'features', label: 'Features (one per line)', type: 'lines', rows: 5 },
       { key: 'sort_order', label: 'Sort order', type: 'number' }, { key: 'is_active', label: 'Visible on Pricing', type: 'checkbox' },
-      ...LIMIT_FIELDS.map(([k, label, type]) => ({ key: `limits.${k}`, label: `Limit · ${label}`, type }))],
+      ...LIMIT_FIELDS.map(([k, label, type]) => ({ key: `limits.${k}`, label: `${t('Limit')} · ${t(label)}`, type }))],
     onSubmit: async (v) => {
       const limits = {}; const body = {};
       for (const [k, val] of Object.entries(v)) { if (k.startsWith('limits.')) limits[k.slice(7)] = val; else body[k] = val; }
       await api.patch(`/admin/plans/${p.id}`, { ...body, limits });
-      toastOk('Plan saved'); load();
+      toastOk(t('Plan saved')); load();
     } });
   };
   async function load() {
     put(root, skeletonRows(3));
     try {
       const { data } = await api.get('/admin/plans');
-      put(root, h('p', { class: 'muted' }, 'Prices and limits are configurable here. Payment is admin-managed: assign plans to users from the Users tab.'),
+      put(root, h('p', { class: 'muted' }, t('Prices and limits are configurable here. Payment is admin-managed: assign plans to users from the Users tab.')),
         dataTable({ rows: data, columns: [
-          { label: 'Plan', render: (p) => h('strong', null, p.name) }, { label: 'Price', render: (p) => fmtPrice(p.price_cents, p.currency) },
+          { label: 'Plan', render: (p) => h('strong', null, t(p.name)) }, { label: 'Price', render: (p) => fmtPrice(p.price_cents, p.currency) },
           { label: 'Credits / month', class: 'num', key: 'monthly_credits' }, { label: 'Visible', render: (p) => yesNo(p.is_active) },
-          { label: '', render: (p) => h('button', { class: 'btn btn-sm', type: 'button', onClick: () => edit(p) }, 'Edit') }] }));
+          { label: '', render: (p) => h('button', { class: 'btn btn-sm', type: 'button', onClick: () => edit(p) }, t('Edit')) }] }));
     } catch (e) { put(root, errorState(e, { onRetry: load })); }
   }
   load();
@@ -162,15 +163,15 @@ function subscriptionsTab() {
   const root = h('div', { class: 'stack' });
   const f = { page: 1, plan_id: '', status: '' };
   const listEl = h('div');
-  const sel = (opts, key, ph) => h('select', { class: 'select', 'aria-label': ph, onChange: (e) => { f[key] = e.target.value; f.page = 1; load(); } }, h('option', { value: '' }, ph), opts.map((o) => h('option', { value: o }, o)));
+  const sel = (opts, key, ph) => h('select', { class: 'select', 'aria-label': ph, onChange: (e) => { f[key] = e.target.value; f.page = 1; load(); } }, h('option', { value: '' }, t(ph)), opts.map((o) => h('option', { value: o }, t(o))));
   async function load() {
     put(listEl, skeletonRows(5));
     try {
       const { data, meta } = await api.get('/admin/subscriptions', { page: f.page, limit: 25, plan_id: f.plan_id, status: f.status });
-      put(listEl, dataTable({ empty: 'No subscriptions', rows: data, columns: [
-        { label: 'User', render: (r) => r.email || r.user_id.slice(0, 8) }, { label: 'Plan', key: 'plan_id' },
+      put(listEl, dataTable({ empty: t('No subscriptions'), rows: data, columns: [
+        { label: 'User', render: (r) => r.email || r.user_id.slice(0, 8) }, { label: 'Plan', render: (r) => t(r.plan_id) },
         { label: 'Status', render: (r) => badge(r.status, r.status === 'active' ? 'green' : 'gray') },
-        { label: 'Mode', render: (r) => (r.provider === 'admin_managed' ? 'Admin-managed' : r.provider) },
+        { label: 'Mode', render: (r) => (r.provider === 'admin_managed' ? t('Admin-managed') : r.provider) },
         { label: 'Period end', render: (r) => fmtDate(r.current_period_end) }] }),
       pager({ page: meta.page, limit: meta.limit, total: meta.total, onPage: (p) => { f.page = p; load(); } }));
     } catch (e) { put(listEl, errorState(e, { onRetry: load })); }

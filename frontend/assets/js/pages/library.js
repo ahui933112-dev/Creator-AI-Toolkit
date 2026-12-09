@@ -35,7 +35,7 @@ export async function renderLibrary(root, ctx, { favoritesOnly = false } = {}) {
   const search = textInput({ type: 'search', value: f.q, placeholder: t('Search titles and content…'), maxlength: 100 });
   search.setAttribute('aria-label', t('Search library'));
   search.addEventListener('input', debounce(() => { f.q = search.value.trim(); f.page = 1; replaceQuery({ q: f.q }); load(); }, 300));
-  const genre = selectBox(state.genres.map((g) => ({ value: g.id, label: g.name })), { value: f.genre_id, placeholder: t('All genres'), onChange: () => { f.genre_id = genre.value; f.page = 1; load(); } });
+  const genre = selectBox(state.genres.map((g) => ({ value: g.id, label: t(g.name) })), { value: f.genre_id, placeholder: t('All genres'), onChange: () => { f.genre_id = genre.value; f.page = 1; load(); } });
   const from = textInput({ type: 'date', onInput: () => { f.from = from.value; f.page = 1; load(); } });
   const to = textInput({ type: 'date', onInput: () => { f.to = to.value; f.page = 1; load(); } });
   const sort = selectBox([{ value: 'recent', label: t('Most recent') }, { value: 'oldest', label: t('Oldest first') }, { value: 'title', label: t('Title A–Z') }], { value: f.sort, onChange: () => { f.sort = sort.value; f.page = 1; load(); } });
@@ -107,7 +107,7 @@ export async function renderLibrary(root, ctx, { favoritesOnly = false } = {}) {
     const card = h('article', { class: 'card card-pad lib-item' },
       h('div', { class: 'row between' }, head, favBtn),
       preview(p) ? h('p', { class: 'muted lib-preview' }, clip(preview(p), 180)) : null,
-      h('div', { class: 'row meta-row' }, badge(t(TYPE_LABEL[p.project_type] || p.project_type), 'blue'), p.genre_name ? badge(p.genre_name, 'gray') : null, h('span', { class: 'muted small' }, fmtDate(p.created_at))),
+      h('div', { class: 'row meta-row' }, badge(t(TYPE_LABEL[p.project_type] || p.project_type), 'blue'), p.genre_name ? badge(t(p.genre_name), 'gray') : null, h('span', { class: 'muted small' }, fmtDate(p.created_at))),
       h('div', { class: 'card-actions' },
         btn(t('View'), 'search', () => openProjectModal(p)),
         btn(t('Rename'), 'edit', rename),
