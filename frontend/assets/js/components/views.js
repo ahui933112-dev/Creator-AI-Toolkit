@@ -84,7 +84,7 @@ export function seriesView(it, { actions, extra } = {}) {
 export function renderContent(type, c = {}) {
   switch (type) {
     case 'title':
-      return h('article', { class: 'card card-pad' }, h('div', { class: 'item-head' }, h('h2', { class: 'item-title' }, c.title), c.genre ? badge(c.genre, 'blue') : null), titleFields(c));
+      return h('article', { class: 'card card-pad' }, h('div', { class: 'item-head' }, h('h2', { class: 'item-title' }, c.title), c.genre ? badge(t(c.genre), 'blue') : null), titleFields(c));
     case 'hook':
       return h('article', { class: 'card card-pad' }, h('div', { class: 'item-head' }, c.title ? h('h2', { class: 'item-title' }, c.title) : null, c.hook_type ? badge(labelOf('hook_types', c.hook_type), 'blue') : null), hookFields(c));
     case 'story_idea': return storyView(c);

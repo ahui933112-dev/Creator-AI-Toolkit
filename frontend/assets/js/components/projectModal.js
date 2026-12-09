@@ -26,7 +26,7 @@ export function openProjectModal(p) {
   ];
   const meta = h('div', { class: 'row meta-row' },
     badge(TYPE_LABEL[p.project_type] ? t(TYPE_LABEL[p.project_type]) : p.project_type, 'blue'),
-    p.genre_name ? badge(p.genre_name, 'gray') : null,
+    p.genre_name ? badge(t(p.genre_name), 'gray') : null,
     p.is_favorite ? badge(t('Favorite'), 'pink') : null,
     h('span', { class: 'muted small' }, t('Saved {date}', { date: fmtDate(p.created_at) })));
   const m = openModal({

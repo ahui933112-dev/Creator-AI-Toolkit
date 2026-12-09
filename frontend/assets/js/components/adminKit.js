@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { badge, confirmDialog, dataTable, debounce, emptyState, errorState, openModal, pager, skeletonRows, toastOk, withBusy } from '../ui.js';
 import { field, selectBox, textArea, textInput } from './forms.js';
 import { describeError } from './errors.js';
+import { t } from '../i18n/index.js';
 
 // Fields: { key, label, type: text|number|textarea|select|checkbox|lines, options, hint, required, readonly, max }
 export function buildForm({ fields, values = {}, submitText = 'Save', onSubmit, onCancel }) {
@@ -19,7 +20,7 @@ export function buildForm({ fields, values = {}, submitText = 'Save', onSubmit, 
       case 'checkbox':
         el = h('input', { class: 'check', type: 'checkbox', checked: v ? true : null, disabled: f.readonly || null });
         inputs[f.key] = { f, el };
-        return h('label', { class: 'field row' }, el, h('span', null, f.label), f.hint ? h('span', { class: 'muted small' }, ` — ${f.hint}`) : null);
+        return h('label', { class: 'field row' }, el, h('span', null, t(f.label)), f.hint ? h('span', { class: 'muted small' }, ` — ${t(f.hint)}`) : null);
       default: el = textInput({ value: v ?? '', maxlength: f.max || 300, disabled: f.readonly, required: f.required });
     }
     inputs[f.key] = { f, el };
@@ -38,7 +39,7 @@ export function buildForm({ fields, values = {}, submitText = 'Save', onSubmit, 
     return out;
   };
 
-  const submit = h('button', { class: 'btn btn-primary', type: 'submit' }, submitText);
+  const submit = h('button', { class: 'btn btn-primary', type: 'submit' }, t(submitText));
   const form = h('form', { class: 'stack', onSubmit: async (e) => {
     e.preventDefault();
     put(errBox);
@@ -49,7 +50,7 @@ export function buildForm({ fields, values = {}, submitText = 'Save', onSubmit, 
         put(errBox, `${d.message}${details}`);
       }
     });
-  } }, blocks, errBox, h('div', { class: 'row' }, submit, onCancel ? h('button', { class: 'btn btn-ghost', type: 'button', onClick: onCancel }, 'Cancel') : null));
+  } }, blocks, errBox, h('div', { class: 'row' }, submit, onCancel ? h('button', { class: 'btn btn-ghost', type: 'button', onClick: onCancel }, t('Cancel')) : null));
   return form;
 }
 
@@ -67,7 +68,7 @@ export function crudSection({ path, title, columns, fields, searchable = false, 
   let page = 1;
   let q = '';
 
-  const search = searchable ? textInput({ type: 'search', placeholder: 'Search…', maxlength: 100 }) : null;
+  const search = searchable ? textInput({ type: 'search', placeholder: t('Search…'), maxlength: 100 }) : null;
   if (search) search.addEventListener('input', debounce(() => { q = search.value.trim(); page = 1; load(); }, 300));
 
   async function resolveFields(row) {
@@ -77,20 +78,20 @@ export function crudSection({ path, title, columns, fields, searchable = false, 
   async function edit(row) {
     const fs = await resolveFields(row);
     formModal({
-      title: row ? `Edit ${describe ? describe(row) : ''}`.trim() : `New ${title.toLowerCase()}`,
+      title: row ? t('Edit {name}', { name: describe ? describe(row) : '' }).trim() : t('New {item}', { item: t(title) }),
       fields: fs, values: row || newDefaults, submitText: row ? 'Save changes' : 'Create',
       onSubmit: async (v) => {
         if (row) await api.patch(`/admin/${path}/${row.id}`, v);
         else await api.post(`/admin/${path}`, v);
-        toastOk('Saved');
+        toastOk(t('Saved'));
         load();
       },
     });
   }
 
   async function remove(row) {
-    if (!(await confirmDialog({ title: 'Delete?', message: `This permanently deletes ${describe ? describe(row) : 'this record'}.`, confirmText: 'Delete', danger: true }))) return;
-    try { await api.del(`/admin/${path}/${row.id}`); toastOk('Deleted'); load(); } catch (e) { put(listEl, errorState(e, { onRetry: load })); }
+    if (!(await confirmDialog({ title: t('Delete?'), message: t('This permanently deletes {name}.', { name: describe ? describe(row) : t('this record') }), confirmText: t('Delete'), danger: true }))) return;
+    try { await api.del(`/admin/${path}/${row.id}`); toastOk(t('Deleted')); load(); } catch (e) { put(listEl, errorState(e, { onRetry: load })); }
   }
 
   async function load() {
@@ -99,16 +100,16 @@ export function crudSection({ path, title, columns, fields, searchable = false, 
       if (prepare) await prepare();
       const { data, meta } = await api.get(`/admin/${path}`, { page, limit: 25, q, ...extraQuery() });
       put(listEl, dataTable({
-        empty: `No ${title.toLowerCase()} yet`,
+        empty: t('No {item} yet', { item: t(title) }),
         columns: [...columns, { label: '', render: (r) => h('div', { class: 'row' },
-          h('button', { class: 'btn btn-sm', type: 'button', onClick: () => edit(r) }, 'Edit'),
-          h('button', { class: 'btn btn-sm btn-danger-ghost', type: 'button', onClick: () => remove(r) }, 'Delete')) }],
+          h('button', { class: 'btn btn-sm', type: 'button', onClick: () => edit(r) }, t('Edit')),
+          h('button', { class: 'btn btn-sm btn-danger-ghost', type: 'button', onClick: () => remove(r) }, t('Delete'))) }],
         rows: data,
       }), meta ? pager({ page: meta.page, limit: meta.limit, total: meta.total, onPage: (p) => { page = p; load(); } }) : null);
     } catch (e) { put(listEl, errorState(e, { onRetry: load })); }
   }
 
-  put(root, h('div', { class: 'toolbar' }, search, h('button', { class: 'btn btn-primary', type: 'button', onClick: () => edit(null) }, `New ${title.toLowerCase()}`)), listEl);
+  put(root, h('div', { class: 'toolbar' }, search, h('button', { class: 'btn btn-primary', type: 'button', onClick: () => edit(null) }, t('New {item}', { item: t(title) }))), listEl);
   load();
   return root;
 }

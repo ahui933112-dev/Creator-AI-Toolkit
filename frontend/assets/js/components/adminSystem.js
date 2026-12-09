@@ -6,6 +6,7 @@ import { labelOf } from '../meta.js';
 import { renderOutput } from './views.js';
 import { buildForm } from './adminKit.js';
 import { describeError } from './errors.js';
+import { t } from '../i18n/index.js';
 
 const STATUS_TONE = { success: 'green', failed: 'red', pending: 'amber' };
 
@@ -16,22 +17,22 @@ export function aiProviderTab() {
     put(root, skeletonRows(4));
     try {
       const { data: c } = await api.get('/admin/ai-config');
-      const row = (k, v) => h('div', { class: 'kv' }, h('span', { class: 'muted' }, k), h('strong', null, v == null || v === '' ? '—' : String(v)));
+      const row = (k, v) => h('div', { class: 'kv' }, h('span', { class: 'muted' }, t(k)), h('strong', null, v == null || v === '' ? '—' : String(v)));
       const result = h('div');
       const btn = h('button', { class: 'btn btn-primary', type: 'button', onClick: () => withBusy(btn, async () => {
         put(result);
         try {
           const { data } = await api.post('/admin/ai-config/test');
-          put(result, h('div', { class: 'notice is-ok' }, icon('check', 18), h('span', null, `Connection OK — model ${data.model || c.model}, ${data.latency_ms} ms`)));
+          put(result, h('div', { class: 'notice is-ok' }, icon('check', 18), h('span', null, t('Connection OK — model {model}, {ms} ms', { model: data.model || c.model, ms: data.latency_ms }))));
         } catch (e) { put(result, h('div', { class: 'notice is-danger' }, icon('alert', 18), h('span', null, describeError(e).message))); }
-      }) }, icon('zap', 16), 'Test connection');
+      }) }, icon('zap', 16), t('Test connection'));
       put(root,
         h('div', { class: 'card card-pad stack' },
-          h('h2', { class: 'section-title' }, 'AI provider'),
-          h('p', { class: 'muted' }, 'Provider, model and API key are set through environment variables on the backend (AI_PROVIDER, AI_MODEL, AI_BASE_URL, AI_API_KEY). The key is never shown or sent to the browser. Temperature and max tokens are editable in System settings.'),
+          h('h2', { class: 'section-title' }, t('AI provider')),
+          h('p', { class: 'muted' }, t('Provider, model and API key are set through environment variables on the backend (AI_PROVIDER, AI_MODEL, AI_BASE_URL, AI_API_KEY). The key is never shown or sent to the browser. Temperature and max tokens are editable in System settings.')),
           row('Provider', c.provider), row('Model', c.model), row('Base URL', c.base_url),
-          row('API key configured', c.api_key_configured ? 'Yes' : 'No — AI calls will fail until AI_API_KEY is set'),
-          row('JSON mode', c.json_mode ? 'On' : 'Off'), row('Timeout (ms)', c.timeout_ms), row('Max retries', c.max_retries),
+          row('API key configured', c.api_key_configured ? t('Yes') : t('No — AI calls will fail until AI_API_KEY is set')),
+          row('JSON mode', c.json_mode ? t('On') : t('Off')), row('Timeout (ms)', c.timeout_ms), row('Max retries', c.max_retries),
           row('Temperature', c.temperature), row('Max output tokens', c.max_output_tokens),
           h('div', null, btn), result));
     } catch (e) { put(root, errorState(e, { onRetry: load })); }
@@ -56,17 +57,17 @@ export function usageTab() {
     put(root, skeletonRows(5));
     try {
       const { data } = await api.get('/admin/usage', { days });
-      const sel = h('select', { class: 'select', 'aria-label': 'Range', onChange: (e) => { days = Number(e.target.value); load(); } },
-        [7, 14, 30, 90].map((d) => h('option', { value: d, selected: d === days }, `Last ${d} days`)));
+      const sel = h('select', { class: 'select', 'aria-label': t('Range'), onChange: (e) => { days = Number(e.target.value); load(); } },
+        [7, 14, 30, 90].map((d) => h('option', { value: d, selected: d === days }, t('Last {n} days', { n: d }))));
       put(root,
         h('div', { class: 'toolbar' }, sel),
         h('div', { class: 'grid-2' },
-          h('div', { class: 'card card-pad stack' }, h('h3', null, 'Generations per day'), barChart(data.by_day, 'generations', 'Generations per day')),
-          h('div', { class: 'card card-pad stack' }, h('h3', null, 'Credits spent per day'), barChart(data.by_day, 'credits_spent', 'Credits spent per day'))),
+          h('div', { class: 'card card-pad stack' }, h('h3', null, t('Generations per day')), barChart(data.by_day, 'generations', t('Generations per day'))),
+          h('div', { class: 'card card-pad stack' }, h('h3', null, t('Credits spent per day')), barChart(data.by_day, 'credits_spent', t('Credits spent per day')))),
         h('div', { class: 'grid-2' },
-          h('div', { class: 'card card-pad stack' }, h('h3', null, 'By type'), dataTable({ rows: data.by_type, columns: [
+          h('div', { class: 'card card-pad stack' }, h('h3', null, t('By type')), dataTable({ rows: data.by_type, columns: [
             { label: 'Type', render: (r) => labelOf('generation_types', r.type) }, { label: 'Requests', class: 'num', key: 'count' }, { label: 'Credits', class: 'num', key: 'credits' }] })),
-          h('div', { class: 'card card-pad stack' }, h('h3', null, 'Top users'), dataTable({ rows: data.top_users, columns: [
+          h('div', { class: 'card card-pad stack' }, h('h3', null, t('Top users')), dataTable({ rows: data.top_users, columns: [
             { label: 'User', render: (r) => r.email || r.user_id.slice(0, 8) }, { label: 'Requests', class: 'num', key: 'count' }, { label: 'Credits', class: 'num', key: 'credits' }] }))));
     } catch (e) { put(root, errorState(e, { onRetry: load })); }
   };
@@ -81,9 +82,9 @@ async function openGeneration(row) {
   try {
     const { data } = await api.get(`/admin/generations/${row.id}`);
     put(body,
-      h('div', { class: 'row wrap' }, badge(data.status, STATUS_TONE[data.status] || 'gray'), badge(`${data.credits_cost} credits`, 'gray'), data.credits_refunded ? badge(`${data.credits_refunded} refunded`, 'green') : null, data.model ? badge(data.model, 'gray') : null),
+      h('div', { class: 'row wrap' }, badge(data.status, STATUS_TONE[data.status] || 'gray'), badge(t('{n} credits', { n: data.credits_cost }), 'gray'), data.credits_refunded ? badge(t('{n} refunded', { n: data.credits_refunded }), 'green') : null, data.model ? badge(data.model, 'gray') : null),
       data.error_message ? h('div', { class: 'notice is-danger' }, icon('alert', 18), h('span', null, `${data.error_code}: ${data.error_message}`)) : null,
-      h('details', { class: 'episode' }, h('summary', null, 'Input'), h('pre', { class: 'pre' }, JSON.stringify(data.input_json, null, 2))),
+      h('details', { class: 'episode' }, h('summary', null, t('Input')), h('pre', { class: 'pre' }, JSON.stringify(data.input_json, null, 2))),
       renderOutput(data.generation_type, data.output_json));
   } catch (e) { put(body, errorState(e)); }
 }
@@ -92,23 +93,23 @@ export function generationsTab() {
   const root = h('div', { class: 'stack' });
   const f = { page: 1, type: '', status: '' };
   const listEl = h('div');
-  const sel = (opts, key, ph) => h('select', { class: 'select', 'aria-label': ph, onChange: (e) => { f[key] = e.target.value; f.page = 1; load(); } }, h('option', { value: '' }, ph), opts.map((o) => h('option', { value: o }, o)));
+  const sel = (opts, key, ph) => h('select', { class: 'select', 'aria-label': ph, onChange: (e) => { f[key] = e.target.value; f.page = 1; load(); } }, h('option', { value: '' }, t(ph)), opts.map((o) => h('option', { value: o }, t(o))));
   const load = async () => {
     put(listEl, skeletonRows(6));
     try {
       const { data, meta } = await api.get('/admin/generations', { page: f.page, limit: 25, type: f.type, status: f.status });
-      put(listEl, dataTable({ empty: 'No generations', rows: data, columns: [
+      put(listEl, dataTable({ empty: t('No generations'), rows: data, columns: [
         { label: 'When', render: (r) => fmtDate(r.created_at) },
         { label: 'User', render: (r) => r.email || '—' },
         { label: 'Type', render: (r) => labelOf('generation_types', r.generation_type) },
         { label: 'Status', render: (r) => badge(r.status, STATUS_TONE[r.status] || 'gray') },
         { label: 'Credits', class: 'num', render: (r) => `${r.credits_cost}${r.credits_refunded ? ` (−${r.credits_refunded})` : ''}` },
         { label: 'Model', render: (r) => clip(r.model || '—', 24) },
-        { label: '', render: (r) => h('button', { class: 'btn btn-sm', type: 'button', onClick: () => openGeneration(r) }, 'View') }] }),
+        { label: '', render: (r) => h('button', { class: 'btn btn-sm', type: 'button', onClick: () => openGeneration(r) }, t('View')) }] }),
       pager({ page: meta.page, limit: meta.limit, total: meta.total, onPage: (p) => { f.page = p; load(); } }));
     } catch (e) { put(listEl, errorState(e, { onRetry: load })); }
   };
-  put(root, h('div', { class: 'toolbar' }, sel(['titles', 'hooks', 'story_idea', 'series'], 'type', 'All types'), sel(['success', 'failed', 'pending'], 'status', 'Any status')), listEl);
+  put(root, h('div', { class: 'toolbar' }, sel(['titles', 'hooks', 'story_idea', 'series'], 'type', t('All types')), sel(['success', 'failed', 'pending'], 'status', t('Any status'))), listEl);
   load();
   return root;
 }
@@ -141,12 +142,12 @@ export function settingsTab() {
     try {
       const { data } = await api.get('/admin/settings');
       put(root, h('div', { class: 'grid-2' }, SETTING_FORMS.map((s) => h('section', { class: 'card card-pad stack' },
-        h('h3', null, s.title),
+        h('h3', null, t(s.title)),
         buildForm({ fields: s.fields, values: data[s.key] || {}, submitText: 'Save',
           onSubmit: async (v) => {
             const value = s.key === 'payment' ? { mode: 'admin_managed', notice: v.notice } : v;
             await api.patch('/admin/settings', { key: s.key, value });
-            toastOk(`${s.title} saved`);
+            toastOk(t('{name} saved', { name: t(s.title) }));
           } })))));
     } catch (e) { put(root, errorState(e, { onRetry: load })); }
   };
@@ -163,10 +164,10 @@ export function auditTab() {
     put(listEl, skeletonRows(6));
     try {
       const { data, meta } = await api.get('/admin/audit-logs', { page, limit: 25 });
-      put(listEl, dataTable({ empty: 'No audit entries yet', rows: data, columns: [
+      put(listEl, dataTable({ empty: t('No audit entries yet'), rows: data, columns: [
         { label: 'When', render: (r) => fmtDate(r.created_at) },
         { label: 'Admin', render: (r) => r.admin_email || (r.admin_id ? r.admin_id.slice(0, 8) : '—') },
-        { label: 'Action', render: (r) => badge(r.action, 'blue') },
+        { label: 'Audit action', render: (r) => badge(r.action, 'blue') },
         { label: 'Entity', render: (r) => `${r.entity_type}${r.entity_id ? ` · ${clip(r.entity_id, 12)}` : ''}` },
         { label: 'Details', render: (r) => h('code', { class: 'small' }, clip(JSON.stringify(r.details || {}), 90)) },
         { label: 'IP', key: 'ip' }] }),

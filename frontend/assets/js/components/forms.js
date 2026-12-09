@@ -33,7 +33,7 @@ export function selectBox(options, { value = '', placeholder, disabled, onChange
     opts.map((o) => h('option', { value: o.value, disabled: o.disabled || null }, o.label)));
 }
 
-export const genreOptions = () => state.genres.map((g) => ({ value: g.id, label: `${g.name} — ${g.category}${g.locked ? ` (${t('locked')})` : ''}`, disabled: !!g.locked }));
+export const genreOptions = () => state.genres.map((g) => ({ value: g.id, label: `${t(g.name)} — ${t(g.category)}${g.locked ? ` (${t('locked')})` : ''}`, disabled: !!g.locked }));
 
 // Drop empty values so optional fields are simply not sent.
 export function clean(obj) {
