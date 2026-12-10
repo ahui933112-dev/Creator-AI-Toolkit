@@ -128,3 +128,40 @@ test('series templates: valid, unique, complete and exposed without the server-s
   }
   assert.ok(seriesTemplatesMeta().every((t) => !('structure' in t)));
 });
+
+test('series looks: complete palettes, valid hex, production options, and prompt blocks', async () => {
+  const L = await import('../src/utils/seriesLooks.js');
+  const { buildMeta } = await import('../src/utils/constants.js');
+  assert.ok(L.SERIES_LOOKS.length >= 16);
+  assert.equal(new Set(L.SERIES_LOOK_VALUES).size, L.SERIES_LOOKS.length);
+  for (const l of L.SERIES_LOOKS) {
+    assert.equal(l.palette.length, 6, l.value);
+    assert.ok(l.palette.every((c) => /^#[0-9A-F]{6}$/i.test(c.hex) && c.role), l.value);
+    assert.ok(l.lighting && l.camera && l.texture && l.ambience && l.description, l.value);
+    assert.ok(L.SUBTITLE_STYLES.some((s) => s.value === l.caption), l.value);
+  }
+  const m = buildMeta();
+  assert.equal(m.series_looks.length, L.SERIES_LOOKS.length);
+  assert.ok(m.series_looks.every((l) => !('lighting' in l)), 'long text stays on the server');
+  assert.deepEqual(m.ending_types.map((x) => x.value), ['twist', 'summary_card', 'next_episode', 'cta']);
+  const { seriesBody } = await import('../src/validators/ai.js');
+  assert.ok(seriesBody.safeParse({ series_name: 'a', look_id: 'cold_clinic', ending_type: 'cta', layout: 'letterbox', cast_size: 'duo', subtitle_style: 'plain' }).success);
+  assert.ok(!seriesBody.safeParse({ series_name: 'a', look_id: 'nope' }).success);
+  assert.ok(seriesBody.safeParse({ series_name: 'a', look_id: '', ending_type: '' }).success);
+});
+
+test('series output: visual direction and episode beats are sanitised leniently', async () => {
+  const { seriesItem, parseEpisodes } = await import('../src/validators/aiOutput.js');
+  const r = seriesItem.parse({
+    series_premise: 'p', episodes: [],
+    visual_direction: { look: 'X', lighting: 'l', palette: [{ hex: '#ff2e93', role: 'Accent' }, '00e5ff', { hex: 'red', role: 'bad' }, { hex: '#12345', role: 'short' }], color_arc: 'warm to cold' },
+  });
+  assert.deepEqual(r.visual_direction.palette.map((c) => c.hex), ['#FF2E93', '#00E5FF']);
+  assert.equal(r.visual_direction.color_arc, 'warm to cold');
+  assert.equal(seriesItem.parse({ series_premise: 'p', visual_direction: 'junk' }).visual_direction.palette.length, 0);
+  assert.equal(seriesItem.parse({ series_premise: 'p' }).visual_direction, undefined);
+  const eps = parseEpisodes([{ title: 'A', visual_beat: { lighting: 'dim', color: 'blue', camera: 'wide', sound: 'rain' } }, { title: 'B', visual_beat: 'warm lamp' }, { title: 'C' }], 1);
+  assert.equal(eps[0].visual_beat.color, 'blue');
+  assert.equal(eps[1].visual_beat.lighting, 'warm lamp');
+  assert.equal(eps[2].visual_beat, undefined);
+});
