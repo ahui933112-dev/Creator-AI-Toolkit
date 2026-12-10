@@ -63,6 +63,47 @@ export async function mount(root, ctx) {
   mode.addEventListener('change', () => { modeHint.textContent = modes.find((m) => m.value === mode.value)?.description || ''; });
   const preset = selectBox(state.presets.map((p) => ({ value: p.id, label: p.name })), { placeholder: t('No preset'), disabled: !allowed('presets') });
   const extra = textArea({ placeholder: t('Extra instructions (optional)'), disabled: !allowed('advanced') });
+  // ---------- ready-made formats ----------
+  const templates = metaList('series_templates');
+  let tplId = '';
+  const tplNote = h('p', { class: 'hint' });
+  const tplCards = new Map();
+  function applyTemplate(id) {
+    tplId = tplId === id ? '' : id;
+    tplCards.forEach((el, k) => { const on = k === tplId; el.classList.toggle('is-on', on); el.setAttribute('aria-pressed', String(on)); });
+    const tp = templates.find((x) => x.value === tplId);
+    if (!tp) { tplNote.textContent = ''; return; }
+    const d = tp.defaults || {};
+    if (d.episode_count) episodes.value = String(Math.min(epMax, d.episode_count));
+    if (d.episode_duration && metaList('series_durations').some((x) => x.value === d.episode_duration)) duration.value = d.episode_duration;
+    if (d.tone) tone.value = d.tone;
+    if (d.story_mode) { mode.value = d.story_mode; modeHint.textContent = modes.find((m) => m.value === mode.value)?.description || ''; }
+    const wanted = (tp.genres || []).map((n) => n.toLowerCase());
+    const ids = state.genres.filter((g) => wanted.includes(String(g.name).toLowerCase())).map((g) => g.id);
+    if (ids.length) picker.setIds(ids);
+    tplNote.textContent = t('Format applied. You can still change any setting below. The format only shapes the structure; the story is always new.');
+    est.refresh();
+  }
+  let tplGroup = '';
+  const groupBar = h('div', { class: 'chips', role: 'group', 'aria-label': t('Ready-made formats') });
+  const groups = [...new Set(templates.map((x) => x.group).filter(Boolean))];
+  function drawGroups() {
+    put(groupBar, [{ v: '', l: t('All formats') }, ...groups.map((g) => ({ v: g, l: t(g) }))].map((g) =>
+      h('button', { class: `chip${tplGroup === g.v ? ' is-on' : ''}`, type: 'button', 'aria-pressed': String(tplGroup === g.v),
+        onClick: () => { tplGroup = g.v; drawGroups(); tplCards.forEach((el, k) => { el.hidden = !!tplGroup && templates.find((x) => x.value === k)?.group !== tplGroup; }); } }, g.l)));
+  }
+  drawGroups();
+  const gallery = templates.length ? h('div', { class: 'field' },
+    h('div', { class: 'field-label' }, t('Ready-made formats')),
+    h('p', { class: 'hint' }, t('Pick a format to fill in the settings and set how each episode is built. Optional.')),
+    groupBar,
+    h('div', { class: 'tpl-grid' }, templates.map((tp) => {
+      const btn = h('button', { class: 'tpl-card', type: 'button', 'aria-pressed': 'false', onClick: () => applyTemplate(tp.value) },
+        h('strong', null, t(tp.label)), h('span', { class: 'muted small' }, t(tp.description)),
+        h('span', { class: 'tpl-meta small' }, `${tp.defaults?.episode_count ?? ''} ${t('episodes')} · ${tp.defaults?.episode_duration ?? ''}`));
+      tplCards.set(tp.value, btn);
+      return btn;
+    })), tplNote) : null;
   const epCount = () => Math.min(epMax, Math.max(1, parseInt(episodes.value, 10) || 1));
   const est = estimator(() => ({ type: 'series', episodes: epCount() }));
   const submit = h('button', { class: 'btn btn-primary btn-lg', type: 'submit' }, icon('layers', 18), t('Generate series'));
@@ -76,7 +117,7 @@ export async function mount(root, ctx) {
         const { data, meta } = await api.ai('/ai/series', clean({
           series_name: name.value, genre_ids: picker.getIds(), main_character: character.value, premise_hint: hint.value,
           episode_count: epCount(), episode_duration: duration.value, language: language.value, tone: tone.value,
-          story_mode: mode.value, preset_id: preset.value, additional_instructions: extra.value,
+          story_mode: mode.value, template_id: tplId, preset_id: preset.value, additional_instructions: extra.value,
         }));
         setBalance(meta?.balance);
         current = data.item;
@@ -88,6 +129,7 @@ export async function mount(root, ctx) {
       } catch (err) { put(result, aiErrorState(err, { onRetry: () => form.requestSubmit() })); est.refresh(); }
     });
   } },
+  gallery,
   field(t('Series name'), name, { required: true }),
   field(t('Genres'), picker.el, { hint: t('Up to {n}.', { n: Math.min(3, maxGenres()) }) }),
   h('div', { class: 'grid-2' }, field(t('Main character'), character), field(t('Number of episodes (1–{max})', { max: epMax }), episodes)),
@@ -139,7 +181,7 @@ export async function mount(root, ctx) {
     const eps = current.episodes || [];
     const last = eps.reduce((m, e) => Math.max(m, Number(e.episode_number) || 0), 0);
     const body = clean({
-      series_name: current.series_name, genre_ids: genreIds, episode_count: count,
+      series_name: current.series_name, genre_ids: genreIds, episode_count: count, template_id: current.template_id,
       episode_duration: current.episode_duration, language: current.language || defaultLanguage(), tone: tone?.value,
       story_mode: final ? 'final_episode' : (current.story_mode && current.story_mode !== 'standalone' ? current.story_mode : 'long_running'),
       continue_from: clean({
