@@ -89,11 +89,16 @@ export function itemToText(type, it = {}) {
         L(t('Possible continuation'), it.possible_continuation)]);
     case 'series':
       return join([L(t('Series'), it.series_name), L(t('Premise'), it.series_premise), L(t('Mode'), it.story_mode),
+        ...(it.visual_direction ? [`${t('Visual Direction')}${it.visual_direction.look ? ` (${it.visual_direction.look})` : ''}:`,
+          ...(it.visual_direction.palette || []).map((c) => `  - ${c.hex} ${c.role || ''}`),
+          L('  ' + t('Lighting'), it.visual_direction.lighting), L('  ' + t('Camera'), it.visual_direction.camera), L('  ' + t('Texture'), it.visual_direction.texture),
+          L('  ' + t('Ambient sound'), it.visual_direction.ambience), L('  ' + t('Colour arc'), it.visual_direction.color_arc), ''] : []),
         `${t('Characters')}:`,
         ...(it.character_profiles || []).map((c) => `  - ${c.name}${c.role ? ` (${c.role})` : ''}: ${c.description || ''}${c.goal ? ` | ${t('Goal')}: ${c.goal}` : ''}${c.flaw ? ` | ${t('Flaw')}: ${c.flaw}` : ''}`),
         '', `${t('Episodes')}:`,
         ...(it.episodes || []).map((e) => join([`${t('Episode {n}', { n: e.episode_number })}: ${e.title}`, L('  ' + t('Hook'), e.hook),
-          L('  ' + t('Concept'), e.story_concept), L('  ' + t('Cliffhanger'), e.cliffhanger || t('None'))])),
+          L('  ' + t('Concept'), e.story_concept), L('  ' + t('Cliffhanger'), e.cliffhanger || t('None')),
+          ...(e.visual_beat ? [L('  ' + t('Lighting'), e.visual_beat.lighting), L('  ' + t('Colour'), e.visual_beat.color), L('  ' + t('Camera'), e.visual_beat.camera), L('  ' + t('Sound'), e.visual_beat.sound)] : [])])),
         '', L(t('Long-term mystery'), it.long_term_mystery), L(t('Unresolved question'), it.unresolved_question),
         `${t('Character development')}:`,
         ...(it.character_development || []).map((c) => `  - ${c.name}: ${c.development}`)]);
