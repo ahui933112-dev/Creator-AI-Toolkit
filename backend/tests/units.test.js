@@ -71,6 +71,10 @@ test('prompt builder: language, story-mode rules, preset, injection fencing, no 
 
   const series = buildSeriesPrompt({ series_name: 'S', language: 'en', story_mode: 'long_running', episode_count: 3, episode_duration: '60s' }, { genres: [] });
   assert.match(series.system, /Do NOT resolve the main mystery early/);
+  const tpl = buildSeriesPrompt({ series_name: 'S', language: 'en', story_mode: 'long_running', episode_count: 3, episode_duration: '60s', template_id: 'time_loop' }, { genres: [] });
+  assert.match(tpl.system, /SERIES FORMAT "Time Loop"/);
+  assert.match(tpl.system, /original story/);
+  assert.doesNotMatch(series.system, /SERIES FORMAT/);
   const fin = buildSeriesPrompt({ series_name: 'S', language: 'en', story_mode: 'final_episode', episode_count: 1, episode_duration: '60s' }, { genres: [] });
   assert.match(fin.system, /Final Episode/);
 
@@ -104,4 +108,23 @@ test('env validation fails fast and gives defaults', () => {
   const env = loadEnv({ NODE_ENV: 'test', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'service-role-key-1234', CORS_ORIGINS: 'http://a.com/, http://b.com' });
   assert.deepEqual(env.CORS_ORIGINS, ['http://a.com', 'http://b.com']);
   assert.equal(env.AI_CONFIGURED, false);
+});
+
+test('series templates: valid, unique, complete and exposed without the server-side structure text', async () => {
+  const { SERIES_TEMPLATES, seriesTemplatesMeta } = await import('../src/utils/seriesTemplates.js');
+  const { STORY_MODE_VALUES, SERIES_DURATION_VALUES, TONE_VALUES } = await import('../src/utils/constants.js');
+  const { SERIES_TEMPLATE_GROUPS } = await import('../src/utils/seriesTemplates.js');
+  const { buildMeta } = await import('../src/utils/constants.js');
+  assert.equal(SERIES_TEMPLATES.length, 35);
+  assert.ok(SERIES_TEMPLATES.every((t) => SERIES_TEMPLATE_GROUPS.includes(t.group) && t.genres.length >= 2), 'every format has a known group and genres');
+  assert.deepEqual(buildMeta().series_template_groups, SERIES_TEMPLATE_GROUPS);
+  assert.equal(new Set(SERIES_TEMPLATES.map((t) => t.value)).size, SERIES_TEMPLATES.length);
+  for (const t of SERIES_TEMPLATES) {
+    assert.ok(t.label && t.description && t.structure.length > 200, t.value);
+    assert.ok(STORY_MODE_VALUES.includes(t.defaults.story_mode), t.value);
+    assert.ok(SERIES_DURATION_VALUES.includes(t.defaults.episode_duration), t.value);
+    assert.ok(TONE_VALUES.includes(t.defaults.tone), t.value);
+    assert.ok(t.defaults.episode_count >= 1 && t.defaults.episode_count <= 30, t.value);
+  }
+  assert.ok(seriesTemplatesMeta().every((t) => !('structure' in t)));
 });
