@@ -1,3 +1,4 @@
+import { seriesTemplate } from '../utils/seriesTemplates.js';
 import { HOOK_TYPES, STORY_LENGTHS } from '../utils/constants.js';
 
 const LANGUAGE_NAMES = { th: 'Thai (ภาษาไทย)', lo: 'Lao (ພາສາລາວ)', en: 'English' };
@@ -31,6 +32,7 @@ export function briefBlock(pairs) {
 }
 
 const presetBlock = (preset) => (preset ? `\nSTYLE PRESET "${preset.name}": ${preset.instructions}` : '');
+const templateBlock = (id) => { const t = seriesTemplate(id); return t ? `\nSERIES FORMAT "${t.label}" (follow this structure, but invent your own original story, characters and twists):\n${t.structure}` : ''; };
 const lengthLabel = (v) => STORY_LENGTHS.find((l) => l.value === v)?.label ?? v;
 
 /** @returns {{system:string,user:string}} */
@@ -124,7 +126,7 @@ export function buildSeriesPrompt(input, { genres = [], preset = null }) {
   const cont = input.continue_from;
   const first = cont ? cont.start_episode : 1;
   const last = first + input.episode_count - 1;
-  const system = `${BASE_RULES(input.language)}\n${MODE_RULES[input.story_mode ?? 'long_running']}${presetBlock(preset)}
+  const system = `${BASE_RULES(input.language)}\n${MODE_RULES[input.story_mode ?? 'long_running']}${presetBlock(preset)}${templateBlock(input.template_id)}
 Series rules: each episode must connect logically to the previous one; keep character continuity; make meaningful progression; keep a clear unresolved question until the series is meant to end; never resolve the main mystery early unless the mode is Final Episode.`;
   const previous = cont?.episodes?.length
     ? cont.episodes.map((e) => `Ep ${e.episode_number ?? '?'}: ${e.title ?? ''} - ${e.story_concept ?? ''}${e.cliffhanger ? ` (ended with: ${e.cliffhanger})` : ''}`)

@@ -140,7 +140,7 @@ export function createAiService({ provider, settings }) {
       }
       const item = {
         id: uuid(), series_name: input.series_name, story_mode: input.story_mode, language: input.language,
-        episode_duration: input.episode_duration, ...rest, episodes,
+        episode_duration: input.episode_duration, ...(input.template_id ? { template_id: input.template_id } : {}), ...rest, episodes,
       };
       return { item, usage: r.usage, model: r.model };
     },
