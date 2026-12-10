@@ -1,4 +1,5 @@
 import { seriesTemplatesMeta, SERIES_TEMPLATE_GROUPS } from './seriesTemplates.js';
+import { seriesLooksMeta, productionMeta, ENDING_TYPES, SUBTITLE_STYLES, LAYOUTS, CAST_SIZES } from './seriesLooks.js';
 
 // Single source of truth for enums shared by validators, prompts and GET /api/meta.
 
@@ -97,5 +98,10 @@ export function buildMeta() {
     series_durations: SERIES_DURATIONS,
     series_templates: seriesTemplatesMeta(),
     series_template_groups: SERIES_TEMPLATE_GROUPS,
+    series_looks: seriesLooksMeta(),
+    ending_types: productionMeta(ENDING_TYPES),
+    subtitle_styles: productionMeta(SUBTITLE_STYLES),
+    series_layouts: productionMeta(LAYOUTS),
+    cast_sizes: productionMeta(CAST_SIZES),
   };
 }
