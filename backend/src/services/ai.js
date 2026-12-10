@@ -126,7 +126,7 @@ export function createAiService({ provider, settings }) {
 
     async generateSeries(input, { genres, preset }) {
       const { system, user } = buildSeriesPrompt(input, { genres, preset });
-      const r = await callJson({ system, user, estimateTokens: 1500 + input.episode_count * 500 });
+      const r = await callJson({ system, user, estimateTokens: 1900 + input.episode_count * 650 });
       const parsed = seriesItem.safeParse(r.parsed.item ?? r.parsed);
       if (!parsed.success) throw badResponse();
       const { episodes: rawEpisodes, ...rest } = parsed.data;
@@ -140,7 +140,9 @@ export function createAiService({ provider, settings }) {
       }
       const item = {
         id: uuid(), series_name: input.series_name, story_mode: input.story_mode, language: input.language,
-        episode_duration: input.episode_duration, ...(input.template_id ? { template_id: input.template_id } : {}), ...rest, episodes,
+        episode_duration: input.episode_duration, ...(input.template_id ? { template_id: input.template_id } : {}),
+        ...Object.fromEntries(['look_id', 'ending_type', 'subtitle_style', 'layout', 'cast_size'].filter((k) => input[k]).map((k) => [k, input[k]])),
+        ...rest, episodes,
       };
       return { item, usage: r.usage, model: r.model };
     },

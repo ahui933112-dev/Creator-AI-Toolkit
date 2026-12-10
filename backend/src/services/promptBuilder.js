@@ -1,4 +1,5 @@
 import { seriesTemplate } from '../utils/seriesTemplates.js';
+import { seriesLook, productionOption, ENDING_TYPES, SUBTITLE_STYLES, LAYOUTS, CAST_SIZES } from '../utils/seriesLooks.js';
 import { HOOK_TYPES, STORY_LENGTHS } from '../utils/constants.js';
 
 const LANGUAGE_NAMES = { th: 'Thai (ภาษาไทย)', lo: 'Lao (ພາສາລາວ)', en: 'English' };
@@ -33,6 +34,20 @@ export function briefBlock(pairs) {
 
 const presetBlock = (preset) => (preset ? `\nSTYLE PRESET "${preset.name}": ${preset.instructions}` : '');
 const templateBlock = (id) => { const t = seriesTemplate(id); return t ? `\nSERIES FORMAT "${t.label}" (follow this structure, but invent your own original story, characters and twists):\n${t.structure}` : ''; };
+const lookBlock = (id) => {
+  const l = seriesLook(id);
+  if (!l) return '';
+  return `\nVISUAL LOOK "${l.label}" (keep this look in every episode; adapt it to the story, never copy a specific film, brand or character):\nBase palette: ${l.palette.map((c) => `${c.hex} ${c.role}`).join(', ')}.\nLighting: ${l.lighting}\nCamera: ${l.camera}\nTexture: ${l.texture}\nAmbient sound: ${l.ambience}`;
+};
+const productionBlock = (i) => {
+  const parts = [
+    ['Ending type', productionOption(ENDING_TYPES, i.ending_type)?.hint],
+    ['Subtitle style', productionOption(SUBTITLE_STYLES, i.subtitle_style)?.hint],
+    ['Layout', productionOption(LAYOUTS, i.layout)?.hint],
+    ['Cast size', productionOption(CAST_SIZES, i.cast_size)?.hint],
+  ].filter(([, v]) => v);
+  return parts.length ? `\nPRODUCTION CHOICES (follow them in every episode): ${parts.map(([k, v]) => `${k}: ${v}`).join('; ')}.` : '';
+};
 const lengthLabel = (v) => STORY_LENGTHS.find((l) => l.value === v)?.label ?? v;
 
 /** @returns {{system:string,user:string}} */
@@ -126,7 +141,7 @@ export function buildSeriesPrompt(input, { genres = [], preset = null }) {
   const cont = input.continue_from;
   const first = cont ? cont.start_episode : 1;
   const last = first + input.episode_count - 1;
-  const system = `${BASE_RULES(input.language)}\n${MODE_RULES[input.story_mode ?? 'long_running']}${presetBlock(preset)}${templateBlock(input.template_id)}
+  const system = `${BASE_RULES(input.language)}\n${MODE_RULES[input.story_mode ?? 'long_running']}${presetBlock(preset)}${templateBlock(input.template_id)}${lookBlock(input.look_id)}${productionBlock(input)}
 Series rules: each episode must connect logically to the previous one; keep character continuity; make meaningful progression; keep a clear unresolved question until the series is meant to end; never resolve the main mystery early unless the mode is Final Episode.`;
   const previous = cont?.episodes?.length
     ? cont.episodes.map((e) => `Ep ${e.episode_number ?? '?'}: ${e.title ?? ''} - ${e.story_concept ?? ''}${e.cliffhanger ? ` (ended with: ${e.cliffhanger})` : ''}`)
@@ -142,6 +157,7 @@ ${briefBlock([
     ['Premise idea', input.premise_hint],
     ['Extra instructions', input.additional_instructions],
     ['Existing premise', cont?.series_premise],
+    ['Existing visual direction (keep it)', cont?.visual_notes],
     ['Existing long-term mystery', cont?.long_term_mystery],
     ['Existing unresolved question', cont?.unresolved_question],
     ['Existing characters', cont?.character_profiles?.map((c) => `${c.name ?? ''} (${c.role ?? ''}): ${c.description ?? ''}`)],
@@ -150,7 +166,10 @@ ${briefBlock([
   ])}
 Return: {"item":{
  "series_premise": string, "character_profiles": [{"name","role","description","goal","flaw"}],
- "episodes": [{"episode_number": number, "title": string, "hook": string, "story_concept": string, "cliffhanger": string or null}],
- "long_term_mystery": string, "unresolved_question": string, "character_development": [{"name","development"}] }}`;
+ "episodes": [{"episode_number": number, "title": string, "hook": string, "story_concept": string, "cliffhanger": string or null,
+   "visual_beat": {"lighting": string, "color": string, "camera": string, "sound": string}}],
+ "long_term_mystery": string, "unresolved_question": string, "character_development": [{"name","development"}]${cont ? '' : `,
+ "visual_direction": {"look": string, "palette": [5 to 6 {"hex": "#RRGGBB", "role": string}], "lighting": string, "camera": string, "texture": string, "ambience": string, "color_arc": string}`} }}
+Visual rules: "visual_beat" describes how THIS episode looks (the light, the dominant colour, the main camera idea and the key sound) so an animator can build it. Keep the series look consistent, and change the light or colour only when the story changes (for example warm to cold as danger grows).${cont ? '' : ' "visual_direction" is the series-wide look: palette hex codes that fit this story, and "color_arc" explains how the colours change from the first episode to the last. Do not reuse the same palette for every series.'}`;
   return { system, user };
 }
