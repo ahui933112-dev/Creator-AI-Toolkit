@@ -56,6 +56,7 @@ export function seriesView(it, { actions, extra } = {}) {
       h('h2', { class: 'item-title' }, it.series_name || t('Series')),
       h('div', { class: 'row' },
         it.story_mode ? badge(labelOf('story_modes', it.story_mode), 'blue') : null,
+        it.template_id ? badge(t(labelOf('series_templates', it.template_id)), 'blue') : null,
         badge(eps.length === 1 ? t('1 episode') : t('{n} episodes', { n: eps.length }), 'gray'),
         it.episode_duration ? badge(it.episode_duration, 'gray') : null)),
     fieldBlock(t('Series Premise'), it.series_premise, { cls: 'is-hook' }),
