@@ -221,6 +221,15 @@ code { background: var(--bg-2); border: 1px solid var(--border); border-radius: 
 .tpl-card { display: grid; gap: 6px; align-content: start; text-align: left; padding: 12px 14px; font: inherit; color: var(--text); background: var(--bg-2); border: 1px solid var(--border-2); border-radius: 12px; cursor: pointer; transition: all var(--t); }
 .tpl-card:hover { border-color: var(--electric); }
 .tpl-card.is-on { border-color: var(--cyan); background: rgba(37, 99, 235, .12); box-shadow: 0 0 0 1px var(--cyan) inset; }
+.swatches { display: flex; height: 14px; border-radius: 7px; overflow: hidden; border: 1px solid var(--border-2); }
+.swatches i { flex: 1; display: block; }
+.palette { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.palette-chip { display: grid; grid-template-columns: 22px auto; gap: 2px 8px; align-items: center; padding: 6px 10px 6px 6px; background: var(--bg-2); border: 1px solid var(--border-2); border-radius: 10px; font-size: .82rem; }
+.palette-chip i { grid-row: span 2; width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25); }
+.palette-chip code { color: var(--muted); font-size: .75rem; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.kv dt { color: var(--muted); font-size: .85rem; }
+.kv dd { margin: 0; }
 .tpl-meta { color: var(--cyan); }
 .continue-panel { display: grid; gap: 12px; padding: 16px; border: 1px dashed var(--border-2); border-radius: 14px; background: rgba(37, 99, 235, .05); }
 .meta-row { flex-wrap: wrap; }
