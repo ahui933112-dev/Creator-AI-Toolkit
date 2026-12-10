@@ -8,7 +8,7 @@ import { emptyState, errorState, pageHead, skeletonCards, toastOk, withBusy } fr
 import { clean, estimator, field, selectBox, textArea, textInput } from '../components/forms.js';
 import { genrePicker } from '../components/genrePicker.js';
 import { actBtn, saveButtons } from '../components/cards.js';
-import { seriesView } from '../components/views.js';
+import { seriesView, colorDot } from '../components/views.js';
 import { aiErrorState, reportError } from '../components/errors.js';
 import { linkProject, savedProject, updateSaved } from '../components/save.js';
 import { t } from '../i18n/index.js';
@@ -104,6 +104,37 @@ export async function mount(root, ctx) {
       tplCards.set(tp.value, btn);
       return btn;
     })), tplNote) : null;
+  // ---------- visual looks (light, colour, camera) ----------
+  const looks = metaList('series_looks');
+  let lookId = '';
+  const lookNote = h('p', { class: 'hint' });
+  const lookCards = new Map();
+  const opts = (key) => metaList(key).map((o) => ({ value: o.value, label: t(o.label) }));
+  const endingType = selectBox(opts('ending_types'), { placeholder: t('Let the AI choose') });
+  const subtitleStyle = selectBox(opts('subtitle_styles'), { placeholder: t('Let the AI choose') });
+  const layout = selectBox(opts('series_layouts'), { placeholder: t('Let the AI choose') });
+  const castSize = selectBox(opts('cast_sizes'), { placeholder: t('Let the AI choose') });
+  function applyLook(id) {
+    lookId = lookId === id ? '' : id;
+    lookCards.forEach((el, k) => { const on = k === lookId; el.classList.toggle('is-on', on); el.setAttribute('aria-pressed', String(on)); });
+    const lk = looks.find((x) => x.value === lookId);
+    if (!lk) { lookNote.textContent = ''; return; }
+    if (lk.caption && !subtitleStyle.value) subtitleStyle.value = lk.caption;
+    lookNote.textContent = t('Look applied. The AI adapts the palette to your story and plans light, colour and camera for every episode.');
+  }
+  const lookGallery = looks.length ? h('div', { class: 'field' },
+    h('div', { class: 'field-label' }, t('Visual look')),
+    h('p', { class: 'hint' }, t('Choose the light, colour and camera feel of the whole series. Optional.')),
+    h('div', { class: 'tpl-grid look-grid' }, looks.map((lk) => {
+      const btn = h('button', { class: 'tpl-card look-card', type: 'button', 'aria-pressed': 'false', onClick: () => applyLook(lk.value) },
+        h('span', { class: 'swatches', 'aria-hidden': 'true' }, (lk.palette || []).map((c) => colorDot(c.hex, `${c.hex} ${c.role}`))),
+        h('strong', null, t(lk.label)), h('span', { class: 'muted small' }, t(lk.description)));
+      lookCards.set(lk.value, btn);
+      return btn;
+    })), lookNote) : null;
+  const productionOptions = h('div', { class: 'grid-2' },
+    field(t('Episode ending'), endingType), field(t('Subtitle style'), subtitleStyle),
+    field(t('Screen layout'), layout), field(t('Characters on screen'), castSize));
   const epCount = () => Math.min(epMax, Math.max(1, parseInt(episodes.value, 10) || 1));
   const est = estimator(() => ({ type: 'series', episodes: epCount() }));
   const submit = h('button', { class: 'btn btn-primary btn-lg', type: 'submit' }, icon('layers', 18), t('Generate series'));
@@ -117,7 +148,7 @@ export async function mount(root, ctx) {
         const { data, meta } = await api.ai('/ai/series', clean({
           series_name: name.value, genre_ids: picker.getIds(), main_character: character.value, premise_hint: hint.value,
           episode_count: epCount(), episode_duration: duration.value, language: language.value, tone: tone.value,
-          story_mode: mode.value, template_id: tplId, preset_id: preset.value, additional_instructions: extra.value,
+          story_mode: mode.value, template_id: tplId, look_id: lookId, ending_type: endingType.value, subtitle_style: subtitleStyle.value, layout: layout.value, cast_size: castSize.value, preset_id: preset.value, additional_instructions: extra.value,
         }));
         setBalance(meta?.balance);
         current = data.item;
@@ -130,6 +161,8 @@ export async function mount(root, ctx) {
     });
   } },
   gallery,
+  lookGallery,
+  productionOptions,
   field(t('Series name'), name, { required: true }),
   field(t('Genres'), picker.el, { hint: t('Up to {n}.', { n: Math.min(3, maxGenres()) }) }),
   h('div', { class: 'grid-2' }, field(t('Main character'), character), field(t('Number of episodes (1–{max})', { max: epMax }), episodes)),
@@ -177,11 +210,16 @@ export async function mount(root, ctx) {
       h('div', { class: 'form-foot' }, cEst, btn), err);
   }
 
+  function visualNotes(v) {
+    if (!v) return '';
+    const pal = (v.palette || []).map((c) => `${c.hex} ${c.role}`).join(', ');
+    return [v.look && `Look: ${v.look}`, pal && `Palette: ${pal}`, v.lighting && `Lighting: ${v.lighting}`, v.camera && `Camera: ${v.camera}`, v.color_arc && `Colour arc: ${v.color_arc}`].filter(Boolean).join('. ').slice(0, 1500);
+  }
   async function continueSeries(count, final) {
     const eps = current.episodes || [];
     const last = eps.reduce((m, e) => Math.max(m, Number(e.episode_number) || 0), 0);
     const body = clean({
-      series_name: current.series_name, genre_ids: genreIds, episode_count: count, template_id: current.template_id,
+      series_name: current.series_name, genre_ids: genreIds, episode_count: count, template_id: current.template_id, look_id: current.look_id, ending_type: current.ending_type, subtitle_style: current.subtitle_style, layout: current.layout, cast_size: current.cast_size,
       episode_duration: current.episode_duration, language: current.language || defaultLanguage(), tone: tone?.value,
       story_mode: final ? 'final_episode' : (current.story_mode && current.story_mode !== 'standalone' ? current.story_mode : 'long_running'),
       continue_from: clean({
@@ -190,6 +228,7 @@ export async function mount(root, ctx) {
         long_term_mystery: current.long_term_mystery,
         unresolved_question: current.unresolved_question,
         episodes: eps.slice(-10).map((e) => clean({ episode_number: e.episode_number, title: e.title, story_concept: e.story_concept, cliffhanger: e.cliffhanger })),
+        visual_notes: visualNotes(current.visual_direction),
         start_episode: last + 1,
         development_notes: (current.character_development || []).map((c) => `${c.name}: ${c.development}`).join('\n').slice(0, 1500),
       }),
