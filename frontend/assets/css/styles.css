@@ -213,6 +213,15 @@ code { background: var(--bg-2); border: 1px solid var(--border); border-radius: 
 .episode { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2); padding: 0 12px; } .episode[open] { padding-bottom: 12px; display: grid; gap: 10px; }
 .episode summary { cursor: pointer; padding: 11px 0; display: flex; gap: 10px; align-items: center; font-weight: 600; list-style: none; } .episode summary::-webkit-details-marker { display: none; }
 .ep-num { padding: 2px 9px; border-radius: 999px; background: rgba(37, 99, 235, .25); color: var(--electric); font-size: .78rem; flex: none; } .ep-title { min-width: 0; }
+.tpl-grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .tpl-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 960px) { .tpl-grid { grid-template-columns: repeat(4, 1fr); } }
+.tpl-card[hidden] { display: none; }
+.tpl-grid { max-height: 420px; overflow-y: auto; padding-right: 4px; }
+.tpl-card { display: grid; gap: 6px; align-content: start; text-align: left; padding: 12px 14px; font: inherit; color: var(--text); background: var(--bg-2); border: 1px solid var(--border-2); border-radius: 12px; cursor: pointer; transition: all var(--t); }
+.tpl-card:hover { border-color: var(--electric); }
+.tpl-card.is-on { border-color: var(--cyan); background: rgba(37, 99, 235, .12); box-shadow: 0 0 0 1px var(--cyan) inset; }
+.tpl-meta { color: var(--cyan); }
 .continue-panel { display: grid; gap: 12px; padding: 16px; border: 1px dashed var(--border-2); border-radius: 14px; background: rgba(37, 99, 235, .05); }
 .meta-row { flex-wrap: wrap; }
 .lib-item { cursor: default; } .lib-title { font-weight: 600; } .lib-preview { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
