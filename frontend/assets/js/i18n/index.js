@@ -8,6 +8,7 @@ import thPricing from './dict/th.pricing.js';
 import thGenres from './dict/th.genres.js';
 import thAdmin from './dict/th.admin.js';
 import thSeries from './dict/th.series.js';
+import thLooks from './dict/th.looks.js';
 import loCommon from './dict/lo.common.js';
 import loCreate from './dict/lo.create.js';
 import loAccount from './dict/lo.account.js';
@@ -15,6 +16,7 @@ import loPricing from './dict/lo.pricing.js';
 import loGenres from './dict/lo.genres.js';
 import loAdmin from './dict/lo.admin.js';
 import loSeries from './dict/lo.series.js';
+import loLooks from './dict/lo.looks.js';
 
 export const LANGS = [
   { code: 'lo', label: 'ລາວ', name: 'Lao', locale: 'lo-LA' },
@@ -24,8 +26,8 @@ export const LANGS = [
 
 const dicts = {
   en: {},
-  th: { ...thCommon, ...thCreate, ...thAccount, ...thPricing, ...thGenres, ...thAdmin, ...thSeries },
-  lo: { ...loCommon, ...loCreate, ...loAccount, ...loPricing, ...loGenres, ...loAdmin, ...loSeries },
+  th: { ...thCommon, ...thCreate, ...thAccount, ...thPricing, ...thGenres, ...thAdmin, ...thSeries, ...thLooks },
+  lo: { ...loCommon, ...loCreate, ...loAccount, ...loPricing, ...loGenres, ...loAdmin, ...loSeries, ...loLooks },
 };
 
 const KEY = 'hook.lang';
