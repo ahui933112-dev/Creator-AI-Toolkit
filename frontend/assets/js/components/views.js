@@ -49,6 +49,23 @@ export function storyView(it, { actions } = {}) {
     actions ? h('div', { class: 'card-actions' }, actions) : null);
 }
 
+// Colours are set through the CSSOM: the page's CSP blocks inline style attributes.
+export function colorDot(hex, title) {
+  const el = h('i', title ? { title } : null);
+  if (/^#[0-9a-f]{6}$/i.test(hex)) el.style.background = hex;
+  return el;
+}
+
+function visualDirectionView(v) {
+  if (!v) return null;
+  const rows = [['Lighting', v.lighting], ['Camera', v.camera], ['Texture', v.texture], ['Ambient sound', v.ambience], ['Colour arc', v.color_arc]].filter(([, x]) => x);
+  if (!rows.length && !(v.palette || []).length) return null;
+  return h('div', { class: 'item-field visual-direction' }, h('div', { class: 'item-label' }, t('Visual Direction'), v.look ? h('span', { class: 'muted' }, ` · ${v.look}`) : null),
+    (v.palette || []).length ? h('div', { class: 'palette' }, v.palette.map((c) => h('div', { class: 'palette-chip', title: c.hex },
+      colorDot(c.hex), h('span', null, t(c.role || '')), h('code', null, c.hex)))) : null,
+    h('dl', { class: 'kv' }, rows.flatMap(([k, x]) => [h('dt', null, t(k)), h('dd', null, x)])));
+}
+
 export function seriesView(it, { actions, extra } = {}) {
   const eps = it.episodes || [];
   return h('article', { class: 'card card-pad series-view' },
@@ -57,9 +74,11 @@ export function seriesView(it, { actions, extra } = {}) {
       h('div', { class: 'row' },
         it.story_mode ? badge(labelOf('story_modes', it.story_mode), 'blue') : null,
         it.template_id ? badge(t(labelOf('series_templates', it.template_id)), 'blue') : null,
+        it.look_id ? badge(t(labelOf('series_looks', it.look_id)), 'blue') : null,
         badge(eps.length === 1 ? t('1 episode') : t('{n} episodes', { n: eps.length }), 'gray'),
         it.episode_duration ? badge(it.episode_duration, 'gray') : null)),
     fieldBlock(t('Series Premise'), it.series_premise, { cls: 'is-hook' }),
+    visualDirectionView(it.visual_direction),
     it.character_profiles?.length ? h('div', { class: 'item-field' }, h('div', { class: 'item-label' }, t('Character Profiles')),
       h('div', { class: 'grid-2' }, it.character_profiles.map((c) => h('div', { class: 'mini-card' },
         h('strong', null, c.name), c.role ? h('span', { class: 'muted' }, ` · ${c.role}`) : null,
@@ -71,7 +90,9 @@ export function seriesView(it, { actions, extra } = {}) {
         h('summary', null, h('span', { class: 'ep-num' }, t('Ep {n}', { n: e.episode_number })), h('span', { class: 'ep-title' }, e.title)),
         fieldBlock(t('Hook'), e.hook, { cls: 'is-hook' }),
         fieldBlock(t('Story Concept'), e.story_concept),
-        fieldBlock(t('Cliffhanger'), e.cliffhanger || t('None'))))))
+        fieldBlock(t('Cliffhanger'), e.cliffhanger || t('None')),
+        e.visual_beat && Object.values(e.visual_beat).some(Boolean) ? h('div', { class: 'item-field' }, h('div', { class: 'item-label' }, t('Visual Beat')),
+          h('dl', { class: 'kv' }, [['Lighting', e.visual_beat.lighting], ['Colour', e.visual_beat.color], ['Camera', e.visual_beat.camera], ['Sound', e.visual_beat.sound]].filter(([, x]) => x).flatMap(([k, x]) => [h('dt', null, t(k)), h('dd', null, x)]))) : null)))) 
       : null,
     fieldBlock(t('Long-Term Mystery'), it.long_term_mystery),
     fieldBlock(t('Unresolved Question'), it.unresolved_question),
