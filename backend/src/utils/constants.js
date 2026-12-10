@@ -1,3 +1,5 @@
+import { seriesTemplatesMeta, SERIES_TEMPLATE_GROUPS } from './seriesTemplates.js';
+
 // Single source of truth for enums shared by validators, prompts and GET /api/meta.
 
 export const LANGUAGES = [
@@ -93,5 +95,7 @@ export function buildMeta() {
     project_types: PROJECT_TYPES,
     generation_types: GENERATION_TYPES,
     series_durations: SERIES_DURATIONS,
+    series_templates: seriesTemplatesMeta(),
+    series_template_groups: SERIES_TEMPLATE_GROUPS,
   };
 }
