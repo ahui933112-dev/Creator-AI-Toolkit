@@ -46,9 +46,20 @@ const character = z.preprocess(
   (v) => (typeof v === 'string' ? { name: v } : v),
   z.object({ name: str(100), role: str(100), description: str(600), goal: str(300), flaw: str(300) }),
 );
+const hex = z.preprocess((v) => { const m = /#?([0-9a-f]{6})\b/i.exec(toStr(v)); return m ? `#${m[1].toUpperCase()}` : ''; }, z.string());
+const swatch = z.preprocess(
+  (v) => (typeof v === 'string' ? { hex: v } : v),
+  z.object({ hex, role: str(60) }).refine((c) => c.hex),
+);
+const visualBeat = z.preprocess((v) => (typeof v === 'string' ? { lighting: v } : v), z.object({ lighting: str(300), color: str(300), camera: str(300), sound: str(300) }));
+export const visualDirection = z.preprocess((v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), z.object({
+  look: str(100), lighting: str(600), camera: str(600), texture: str(400), ambience: str(400), color_arc: str(600),
+  palette: z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(z.any())).transform((arr) => arr.map((x) => swatch.safeParse(x)).filter((r) => r.success).map((r) => r.data).slice(0, 8)),
+}));
 const episode = z.object({
   episode_number: z.coerce.number().int().min(1).max(1000).optional(),
   title: req(200), hook: str(500), story_concept: str(1000), cliffhanger: nullableStr(500),
+  visual_beat: z.preprocess((v) => (v == null ? undefined : v), visualBeat.optional()),
 });
 const development = z.preprocess(
   (v) => (typeof v === 'string' ? { name: '', development: v } : v),
@@ -60,6 +71,7 @@ export const seriesItem = z.object({
   character_profiles: z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(character).max(20)),
   episodes: z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(z.any())),
   long_term_mystery: str(1500), unresolved_question: str(800),
+  visual_direction: z.preprocess((v) => (v == null ? undefined : v), visualDirection.optional()),
   character_development: z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(development).max(20)),
 });
 

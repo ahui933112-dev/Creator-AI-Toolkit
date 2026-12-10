@@ -1,4 +1,6 @@
 import { SERIES_TEMPLATE_VALUES } from '../utils/seriesTemplates.js';
+import { SERIES_LOOK_VALUES, ENDING_TYPES, SUBTITLE_STYLES, LAYOUTS, CAST_SIZES } from '../utils/seriesLooks.js';
+const vals = (l) => l.map((x) => x.value);
 import { z } from 'zod';
 import {
   LANGUAGE_VALUES, TONE_VALUES, STORY_MODE_VALUES, STORY_LENGTH_VALUES, HOOK_TYPE_VALUES, SERIES_DURATION_VALUES,
@@ -78,6 +80,11 @@ export const seriesBody = z.object({
   story_mode: z.preprocess((v) => (v === '' || v == null ? 'long_running' : v), z.enum(STORY_MODE_VALUES)),
   preset_id: optUuid,
   template_id: optEnum(SERIES_TEMPLATE_VALUES),
+  look_id: optEnum(SERIES_LOOK_VALUES),
+  ending_type: optEnum(vals(ENDING_TYPES)),
+  subtitle_style: optEnum(vals(SUBTITLE_STYLES)),
+  layout: optEnum(vals(LAYOUTS)),
+  cast_size: optEnum(vals(CAST_SIZES)),
   premise_hint: text(1000),
   additional_instructions: text(1000),
   continue_from: z.object({
@@ -88,6 +95,7 @@ export const seriesBody = z.object({
     episodes: z.array(continueEpisode).max(40).default([]),
     start_episode: z.coerce.number().int().min(2).max(500),
     development_notes: text(1500),
+    visual_notes: text(1500),
   }).optional(),
 });
 
