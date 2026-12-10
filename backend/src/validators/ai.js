@@ -1,3 +1,4 @@
+import { SERIES_TEMPLATE_VALUES } from '../utils/seriesTemplates.js';
 import { z } from 'zod';
 import {
   LANGUAGE_VALUES, TONE_VALUES, STORY_MODE_VALUES, STORY_LENGTH_VALUES, HOOK_TYPE_VALUES, SERIES_DURATION_VALUES,
@@ -76,6 +77,7 @@ export const seriesBody = z.object({
   tone: optEnum(TONE_VALUES),
   story_mode: z.preprocess((v) => (v === '' || v == null ? 'long_running' : v), z.enum(STORY_MODE_VALUES)),
   preset_id: optUuid,
+  template_id: optEnum(SERIES_TEMPLATE_VALUES),
   premise_hint: text(1000),
   additional_instructions: text(1000),
   continue_from: z.object({
